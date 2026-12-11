@@ -1,0 +1,3754 @@
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Gowun+Batang:wght@700&family=Gowun+Dodum&family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<title>오늘의 우리반</title>
+<style>
+  :root{
+    --bg:#F6F3EC;
+    --surface:#FFFFFF;
+    --surface-2:#FBF9F4;
+    --border:#E4DFD3;
+    --ink:#242320;
+    --ink-soft:#726C5E;
+    --ink-faint:#A39C8A;
+    --accent:#1F7A6C;
+    --accent-ink:#0E4A40;
+    --accent-soft:#DCEEE9;
+    --gold:#B9822A;
+    --gold-soft:#F5E8D0;
+    --warn:#C74E34;
+    --warn-soft:#F7DED7;
+    --shadow-sm:0 1px 2px rgba(36,35,32,.05);
+    --shadow-lg:0 18px 40px -20px rgba(36,35,32,.28);
+    --radius-lg:22px;
+    --radius-md:15px;
+    --radius-sm:10px;
+    --font-main:"Noto Sans KR","Malgun Gothic",sans-serif;
+    /* Multiplier for the "글자 크기" setting (작게/보통/크게/아주 크게),
+       applied via calc() only on the specific content font-size rules
+       below that opt into it — see applyFont() and the "글자 크기" hint
+       text in the settings drawer for why it's scoped this narrowly. */
+    --content-scale:1;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#121918;
+      --surface:#1B2422;
+      --surface-2:#212B29;
+      --border:#2E3A38;
+      --ink:#ECE7DC;
+      --ink-soft:#A7A093;
+      --ink-faint:#6E695D;
+      --accent:#55BE9E;
+      --accent-ink:#BEEEDC;
+      --accent-soft:rgba(85,190,158,.16);
+      --gold:#E2B366;
+      --gold-soft:rgba(226,179,102,.16);
+      --warn:#E9866A;
+      --warn-soft:rgba(233,134,106,.16);
+      --shadow-sm:0 1px 2px rgba(0,0,0,.35);
+      --shadow-lg:0 18px 40px -20px rgba(0,0,0,.6);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#121918;
+    --surface:#1B2422;
+    --surface-2:#212B29;
+    --border:#2E3A38;
+    --ink:#ECE7DC;
+    --ink-soft:#A7A093;
+    --ink-faint:#6E695D;
+    --accent:#55BE9E;
+    --accent-ink:#BEEEDC;
+    --accent-soft:rgba(85,190,158,.16);
+    --gold:#E2B366;
+    --gold-soft:rgba(226,179,102,.16);
+    --warn:#E9866A;
+    --warn-soft:rgba(233,134,106,.16);
+    --shadow-sm:0 1px 2px rgba(0,0,0,.35);
+    --shadow-lg:0 18px 40px -20px rgba(0,0,0,.6);
+  }
+
+  *{box-sizing:border-box;}
+  /* Any element still using the plain `hidden` attribute relies on this:
+     without it, a later rule that sets `display` unconditionally on the
+     same element (e.g. `.foo{display:flex}`) silently wins over the
+     browser's own built-in `[hidden]{display:none}` rule, because normal
+     author declarations always beat normal user-agent ones regardless of
+     selector specificity — so the element stays visible even while
+     `hidden` is true. !important here is what actually makes `hidden`
+     authoritative again. */
+  [hidden]{display:none !important;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--font-main);
+    font-variant-numeric:tabular-nums;
+    -webkit-tap-highlight-color:transparent;
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none !important; transition:none !important;}
+  }
+
+  /* Sized to fill a 16:9 display edge-to-edge with no leftover margin and
+     no page-level scrolling: #app is exactly one viewport tall, header and
+     the checklists row keep their natural (content) height, and the
+     middle row (board-main) is the sole flexible piece that stretches to
+     absorb whatever height is left — so the whole board always fills the
+     screen exactly, and if content ever runs long its own internal lists
+     scroll instead of the page. */
+  html, body{ height:100%; }
+  #app{
+    height:100vh;
+    box-sizing:border-box;
+    margin:0 auto;
+    padding:clamp(14px,1.8vh,26px) clamp(16px,2.2vw,32px);
+    display:flex;
+    flex-direction:column;
+    gap:clamp(10px,1.4vh,18px);
+  }
+
+  /* ---------- header ---------- */
+  .board-header{
+    flex:0 0 auto;
+    display:grid;
+    grid-template-columns:1fr auto 1fr;
+    align-items:center;
+    column-gap:20px;
+    position:relative;
+    overflow:hidden;
+    background:linear-gradient(135deg, var(--accent-soft), var(--surface) 60%, var(--gold-soft));
+    border:1px solid var(--border);
+    border-radius:var(--radius-lg);
+    padding:clamp(16px,2vw,24px) clamp(18px,2.4vw,30px);
+    box-shadow:var(--shadow-sm);
+  }
+  .board-header::before, .board-header::after{
+    content:"";
+    position:absolute;
+    border-radius:50%;
+    filter:blur(32px);
+    opacity:.6;
+    pointer-events:none;
+  }
+  .board-header::before{width:230px; height:230px; background:var(--accent-soft); top:-110px; right:8%;}
+  .board-header::after{width:170px; height:170px; background:var(--gold-soft); bottom:-90px; left:22%;}
+  .board-header__left{
+    grid-column:2;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:4px;
+    position:relative;
+    z-index:1;
+  }
+  .class-name{
+    background:none;
+    border:none;
+    padding:2px 4px;
+    margin-left:-4px;
+    font-family:var(--font-main);
+    font-weight:700;
+    font-size:clamp(1.1rem,1.6vw,1.5rem);
+    color:var(--accent-ink,var(--accent));
+    color:var(--accent);
+    cursor:pointer;
+    border-radius:8px;
+    letter-spacing:.01em;
+  }
+  .class-name:hover{background:var(--accent-soft);}
+  .board-header__date{
+    display:flex;
+    align-items:baseline;
+    gap:14px;
+    flex-wrap:wrap;
+  }
+  .date-text{
+    font-family:var(--font-main);
+    font-weight:700;
+    font-size:clamp(2rem,4.4vw,3.4rem);
+    line-height:1.05;
+    text-wrap:balance;
+  }
+  .day-badge{
+    font-size:clamp(1rem,1.7vw,1.3rem);
+    font-weight:700;
+    color:var(--surface);
+    background:var(--accent);
+    padding:.2em .7em;
+    border-radius:999px;
+  }
+  .board-header__right{
+    grid-column:3;
+    justify-self:end;
+    display:flex;
+    align-items:center;
+    gap:14px;
+    position:relative;
+    z-index:1;
+  }
+
+
+  /* ---------- sidebar photo frame (digital picture frame) ---------- */
+  /* A single frame, sized 9:16 to match how most uploaded photos are
+     actually shot (portrait phone photos), centered in the sidebar next
+     to the board-main column. Photos still rotate through on the
+     configured interval — only one is shown at a time here instead of a
+     three-up filmstrip. */
+  .photo-stack-head{
+    flex:0 0 auto;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+  }
+  .photo-stack-head__label{
+    font-size:.85rem;
+    font-weight:700;
+    color:var(--ink-soft);
+  }
+  .photo-stack-head__nav{
+    display:flex;
+    gap:6px;
+  }
+  .photo-frame-row__nav{
+    flex:0 0 auto;
+    width:28px; height:28px;
+    border-radius:999px;
+    border:1px solid var(--border);
+    background:var(--surface);
+    color:var(--ink-soft);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    box-shadow:var(--shadow-sm);
+  }
+  .photo-frame-row__nav:hover{color:var(--accent); border-color:var(--accent);}
+  .photo-frame-row__nav svg{width:14px; height:14px;}
+  /* Two frames side by side (photos N and N+1); each keeps 9:16 when it
+     can, and is cropped narrower (object-fit:cover) when the sidebar is
+     too narrow for two full 9:16 frames at this height. */
+  .photo-stack{
+    flex:1 1 auto;
+    min-height:0;
+    display:flex;
+    flex-direction:row;
+    align-items:stretch;
+    justify-content:center;
+    gap:8px;
+  }
+  .photo-frame{
+    position:relative;
+    height:100%;
+    width:auto;
+    max-width:calc(50% - 4px);
+    flex:0 1 auto;
+    aspect-ratio:9 / 16;
+    border-radius:var(--radius-md);
+    overflow:hidden;
+    background:var(--surface);
+    border:1px solid var(--border);
+    box-shadow:var(--shadow-sm);
+  }
+  .photo-frame__img{
+    position:absolute; inset:0;
+    width:100%; height:100%;
+    object-fit:cover;
+    opacity:0;
+    transition:opacity .5s ease;
+  }
+  .photo-frame__img.is-active{opacity:1;}
+  .photo-frame__empty{
+    position:absolute; inset:0;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    color:var(--ink-faint);
+    font-size:.7rem;
+    line-height:1.4;
+    text-align:center;
+    padding:10px;
+  }
+  .photo-frame__empty svg{width:22px; height:22px;}
+  .clock{
+    font-size:clamp(1.4rem,2.4vw,2rem);
+    font-weight:700;
+    color:var(--ink-soft);
+  }
+  .icon-btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:48px;
+    height:48px;
+    border-radius:999px;
+    border:1px solid var(--border);
+    background:var(--surface);
+    color:var(--ink-soft);
+    cursor:pointer;
+    box-shadow:var(--shadow-sm);
+    transition:transform .12s ease, color .12s ease, border-color .12s ease;
+  }
+  .icon-btn:hover{color:var(--accent); border-color:var(--accent);}
+  .icon-btn:active{transform:scale(.94);}
+  .icon-btn svg{width:22px; height:22px;}
+
+  /* ---------- layout ---------- */
+  /* board-body holds the main 3-card grid plus the photo sidebar
+     side by side, both stretched to the same height (the row's own
+     height, which #app hands it as the flexible remaining space). */
+  .board-body{
+    flex:1 1 auto;
+    /* A real floor (not 0): when the checklists row below grows tall
+       (several checklists, each showing a full un-scrolled roster) it
+       must not be able to squeeze this row past the point its own cards
+       (timetable/rules/calendar/notices) can still show their content —
+       past this floor the checklists card scrolls internally instead
+       (see .card--checklists) rather than crushing this row further. */
+    min-height:34vh;
+    display:flex;
+    gap:clamp(14px,1.6vw,22px);
+    align-items:stretch;
+  }
+  .board-main{
+    flex:1 1 auto;
+    min-width:0;
+    min-height:0;
+    display:grid;
+    /* 시간표 · 급식 · 달력 · 안내사항 — 급식 took the place of the
+       "우리 반 약속" card (removed in 1.1.0). .no-meal: 급식 turned off. */
+    grid-template-columns:0.6fr 0.78fr 1.25fr 0.95fr;
+    grid-template-rows:minmax(0,1fr);
+    gap:clamp(14px,1.6vw,22px);
+    align-items:stretch;
+  }
+  .board-main.no-meal{grid-template-columns:0.62fr 1.3fr 1fr;}
+  .board-sidebar{
+    flex:0 0 auto;
+    width:clamp(240px,21vw,400px);
+    min-height:0;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+  }
+  @media (max-width:1300px){
+    /* Below this width the board no longer fits one 16:9 screen without
+       scrolling, so cards fall back to a natural (content-driven) height
+       instead of splitting a fixed viewport-tall row — grid-auto-rows
+       gives each row a sane minimum so a card's internal list has real
+       room instead of collapsing toward 0 (flex:1 1 auto + min-height:0
+       children have nothing to size against once the row itself is only
+       "auto"), and the page scrolls as a whole below that. */
+    /* board-body/board-main stop being the flexible "shrink to fit one
+       viewport" pieces here — flex:0 0 auto (plus min-height:auto to
+       cancel the min-height:0 from the base rule) lets them size to
+       however tall their content actually needs to be. Without this a
+       flex item is still allowed to shrink below its grid rows' real
+       size, and with overflow left visible that just paints the rows
+       past the item's own (too-short) box instead of pushing later
+       siblings down — the calendar row visually overlapping the sidebar
+       and the checklist card below it. */
+    .board-body{flex-direction:column; flex:0 0 auto;}
+    .board-main{grid-template-columns:1fr 1fr; grid-template-rows:none; grid-auto-rows:minmax(280px,auto); flex:0 0 auto; min-height:auto;}
+    .card--calendar{grid-column:1 / -1;}
+    .board-sidebar{width:auto; height:clamp(220px,34vh,320px);}
+  }
+  @media (max-width:880px){
+    .board-main{grid-template-columns:1fr; grid-template-rows:none; grid-auto-rows:minmax(240px,auto);}
+    .card--calendar{grid-column:auto;}
+    .board-sidebar{height:clamp(200px,40vw,280px);}
+  }
+
+  .card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius-lg);
+    padding:clamp(16px,1.8vw,26px);
+    box-shadow:var(--shadow-sm);
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+    min-width:0;
+    min-height:0;
+  }
+  .card--checklists{
+    flex:0 0 auto;
+    /* Sized to comfortably fit 4 full checklists (each showing ~20-24
+       names with no per-card scrolling, see .chip-grid) at a typical
+       16:9 board resolution. Beyond that (a 5th+ checklist, or an
+       unusually large roster) this whole card scrolls as one block
+       instead of endlessly squeezing .board-body above it past its own
+       floor. */
+    max-height:56vh;
+    overflow-y:auto;
+  }
+  .card__title{
+    flex:0 0 auto;
+    font-family:var(--font-main);
+    font-weight:700;
+    font-size:clamp(1.15rem,1.6vw,1.45rem);
+    margin:0;
+    text-align:center;
+  }
+  .card__header-row{
+    flex:0 0 auto;
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+  /* Inside a header row (title + a hint/action alongside it), let the
+     title grow to fill the row so its own centered text lands in the
+     middle of the card rather than hugging the left edge next to the
+     sibling element. */
+  .card__header-row .card__title{flex:1 1 auto;}
+  .hint-text{
+    font-size:.85rem;
+    color:var(--ink-faint);
+  }
+
+  /* ---------- timetable ---------- */
+  /* Grid with auto rows of equal 1fr height: however many periods a day
+     has (5, 6, 7...) they always divide the card's available height
+     evenly and all sit on screen at once — no scrolling needed to see
+     the last period, whatever the actual screen resolution. */
+  .timetable-list{
+    display:grid;
+    grid-auto-rows:minmax(0,1fr);
+    gap:6px;
+    overflow-y:auto;
+    flex:1 1 auto;
+    min-height:0;
+  }
+  .timetable-row{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    padding:4px 14px;
+    border-radius:var(--radius-md);
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    min-height:0;
+    /* Grid items default to min-width:auto (their content's min-content
+       size), not 0 — without this, a row holding an <input> refuses to
+       shrink below the input's natural width and spills out past the
+       card's edge on the narrow timetable card. Same fix the input
+       itself already has, just one level up. */
+    min-width:0;
+  }
+  .timetable-row__num{
+    flex:0 0 auto;
+    width:2em;
+    height:2em;
+    border-radius:999px;
+    background:var(--accent-soft);
+    color:var(--accent);
+    font-weight:700;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:.95rem;
+  }
+  .timetable-row__subject{
+    font-size:clamp(calc(.95rem * var(--content-scale)),1.5vw,calc(1.2rem * var(--content-scale)));
+    font-weight:700;
+  }
+  .timetable-row__subject.is-empty{color:var(--ink-faint); font-weight:500;}
+
+  /* Inline "today only" override editing, directly on the board — lets a
+     teacher tweak just today's periods (a special assembly, a swapped
+     class) without touching the permanent Mon-Fri template in settings. */
+  #ttEditBtn.is-active{background:var(--accent); color:#fff; border-color:var(--accent);}
+  .tt-override-hint{
+    flex:0 0 auto;
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    padding:6px 12px;
+    margin-bottom:6px;
+    border-radius:var(--radius-md);
+    background:var(--accent-soft);
+    color:var(--accent);
+    font-size:.78rem;
+    font-weight:700;
+  }
+  .tt-override-hint__reset{
+    flex:0 0 auto;
+    border:none; background:none; cursor:pointer;
+    color:var(--accent);
+    font-weight:700; font-size:.78rem;
+    text-decoration:underline;
+    padding:2px 0;
+  }
+  .timetable-row--edit{padding:3px 10px 3px 14px;}
+  .timetable-row__input{
+    flex:1 1 auto;
+    min-width:0;
+    border:1.5px solid var(--border);
+    border-radius:var(--radius-sm, 8px);
+    padding:6px 10px;
+    font-size:clamp(.9rem,1.4vw,1.1rem);
+    font-weight:700;
+    font-family:inherit;
+    color:var(--ink);
+    background:var(--surface);
+  }
+  .timetable-row__input:focus{
+    outline:2px solid var(--accent);
+    outline-offset:1px;
+    border-color:var(--accent);
+  }
+  .tt-edit-actions{
+    flex:0 0 auto;
+    display:flex; align-items:center; justify-content:space-between; gap:6px;
+    margin-top:8px;
+    flex-wrap:wrap;
+  }
+  .tt-edit-actions__right{display:flex; gap:6px;}
+  /* This card is the narrowest of the four board-main columns — three
+     buttons at the normal btn--sm size wrap awkwardly, so trim padding/
+     font further and keep each button's own label on one line. */
+  .tt-edit-actions .btn{
+    padding:6px 9px;
+    font-size:.74rem;
+    white-space:nowrap;
+  }
+
+  /* ---------- class rules (emphasized) ---------- */
+  /* Tinted with the same accent gradient the header uses, so this card
+     reads as "important/highlighted" at a glance rather than blending in
+     with the plain white cards around it. */
+  .card--rules{
+    background:linear-gradient(165deg, var(--accent-soft), var(--surface) 60%);
+  }
+  .rules-list{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    overflow-y:auto;
+    flex:1 1 auto;
+    min-height:0;
+  }
+  .rule-row{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:7px 10px;
+    border-radius:var(--radius-md);
+    background:var(--surface);
+    border:1px solid var(--accent-soft);
+    box-shadow:var(--shadow-sm);
+    flex:0 0 auto;
+  }
+  .rule-row__num{
+    flex:0 0 auto;
+    width:1.6em;
+    height:1.6em;
+    border-radius:999px;
+    background:var(--accent);
+    color:#fff;
+    font-weight:800;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:.76rem;
+  }
+  .rule-row__text{
+    font-size:clamp(calc(.76rem * var(--content-scale)),1.1vw,calc(.92rem * var(--content-scale)));
+    font-weight:700;
+    color:var(--ink);
+    line-height:1.28;
+  }
+  .empty-state{
+    color:var(--ink-faint);
+    font-size:calc(1rem * var(--content-scale));
+    padding:24px 4px;
+    text-align:center;
+    line-height:1.6;
+  }
+
+  /* ---------- notices ---------- */
+  .notices-list{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    overflow-y:auto;
+    flex:1 1 auto;
+    min-height:0;
+  }
+  .notice-item{
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+    padding:12px 14px;
+    border-radius:var(--radius-md);
+    background:var(--surface-2);
+    border:1px solid var(--border);
+  }
+  .notice-item__top{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+  .notice-item__title{font-weight:700; font-size:calc(1.02rem * var(--content-scale));}
+  .notice-item__memo{color:var(--ink-soft); font-size:calc(.9rem * var(--content-scale)); line-height:1.5;}
+  .badge{
+    display:inline-flex;
+    align-items:center;
+    font-size:.76rem;
+    font-weight:700;
+    padding:.28em .7em;
+    border-radius:999px;
+    letter-spacing:.02em;
+    white-space:nowrap;
+  }
+  .badge-notice{background:var(--gold-soft); color:var(--gold);}
+  .badge-personal{background:var(--accent-soft); color:var(--accent);}
+  .badge-event{background:var(--warn-soft); color:var(--warn);}
+  .badge-homework{background:var(--accent-soft); color:var(--accent);}
+  .badge-form{background:var(--gold-soft); color:var(--gold);}
+  .badge-etc{background:var(--surface); color:var(--ink-soft); border:1px solid var(--border);}
+  .badge-holiday{background:var(--warn-soft); color:var(--warn);}
+
+  .upcoming-block{
+    border-top:1px dashed var(--border);
+    padding-top:10px;
+    margin-top:2px;
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+  }
+  .upcoming-block__title{font-size:calc(.82rem * var(--content-scale)); color:var(--ink-faint); font-weight:700;}
+  .upcoming-item{
+    display:flex;
+    gap:10px;
+    font-size:calc(.9rem * var(--content-scale));
+    color:var(--ink-soft);
+  }
+  .upcoming-item__date{flex:0 0 auto; font-weight:700; color:var(--ink);}
+
+  /* ---------- calendar ---------- */
+  .icon-btn--sm{width:36px; height:36px;}
+  .icon-btn--sm svg{width:18px; height:18px;}
+  .calendar-nav{display:flex; align-items:center; gap:6px; flex:0 0 auto;}
+  .calendar-nav__label{
+    flex:1;
+    text-align:center;
+    font-family:var(--font-main);
+    font-weight:700;
+    font-size:1.08rem;
+  }
+  /* Weekday header (Sun–Sat) is its own small grid, sized to its natural
+     content height. The day-cell grid below it is the flexible piece: it
+     fills whatever vertical space is left in the card and, since
+     renderCalendar() sets grid-template-rows to the exact week-row count
+     for the month being shown (5 or 6), every row always divides that
+     space evenly — a 6-row month is never taller than the card and never
+     gets clipped, unlike the old aspect-ratio:1/1 cells whose height grew
+     with the grid's width regardless of how much vertical room existed. */
+  .calendar-grid__head{
+    flex:0 0 auto;
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
+  }
+  .calendar-grid{
+    /* flex-basis:0 (not auto) is required here: with "auto" the browser
+       measures this grid's own content height first (each row sized to
+       fit its cell text) and only shrinks the resulting box afterward,
+       so the grid-template-rows:1fr tracks resolve against that
+       intrinsic content height instead of the card's real available
+       space — a 6-row month then renders each row at its natural
+       (larger) content height and the overflow gets clipped, hiding the
+       bottom rows. Starting from 0 skips that content-measurement step
+       entirely, so this box's height comes only from the flex-grow
+       distribution and the 1fr rows divide the *actual* available
+       height evenly, whatever it is. */
+    /* --cal-row-min feeds the minmax() floor that renderCalendar() sets
+       inline on grid-template-rows. It's 0 here (rows only ever divide
+       the real available space) but flips to "auto" at the narrow
+       breakpoint below, where this card goes back to a content-driven
+       height and the grid should size rows to their natural content
+       height instead — a CSS custom property lets that swap happen
+       automatically on resize, with no JS resize listener needed. */
+    --cal-row-min:0px;
+    flex:1 1 0;
+    min-height:0;
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
+    gap:4px;
+    overflow:hidden;
+  }
+  /* Below 1300px this card goes back to a content-driven height (see the
+     board-main/board-body breakpoint rules), so there's no fixed space
+     left to divide fr-rows against — this override has to come *after*
+     the base .calendar-grid rule above since CSS cascades by source
+     order, not by which @media block looks more "related". flex:0 0 auto
+     plus a content-height row floor (--cal-row-min:auto) lets the grid
+     size to its own natural content instead of collapsing toward 0. */
+  @media (max-width:1300px){
+    .calendar-grid{--cal-row-min:auto; flex:0 0 auto;}
+  }
+  .calendar-grid__weekday{
+    text-align:center;
+    font-size:.76rem;
+    font-weight:700;
+    color:var(--ink-faint);
+    padding:0 0 4px;
+  }
+  .calendar-grid__weekday.is-holiday{color:var(--warn);}
+  .calendar-cell{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:3px;
+    padding:5px 2px 6px;
+    border-radius:10px;
+    border:1.5px solid transparent;
+    background:none;
+    color:var(--ink);
+    font-size:.86rem;
+    font-weight:500;
+    cursor:pointer;
+    font-family:inherit;
+    transition:background .12s ease, border-color .12s ease;
+  }
+  .calendar-cell:hover{background:var(--surface-2);}
+  .calendar-cell.is-today{border-color:var(--accent); color:var(--accent-ink); font-weight:700;}
+  /* Weekends (토/일 columns) and 공휴일 (see the HOLIDAYS table) both get
+     red text — defined after is-today so a holiday that's also today
+     still reads as red, and before is-other so a faded prev/next-month
+     padding cell stays faded instead of turning red. */
+  .calendar-cell.is-holiday{color:var(--warn);}
+  .calendar-cell.is-other{color:var(--ink-faint); opacity:.4;}
+  .calendar-cell.is-selected{background:var(--accent-soft);}
+  .calendar-cell.is-selected.is-today{background:var(--accent); color:#fff;}
+  .calendar-cell.is-selected.is-today.is-holiday{color:#fff;}
+  .calendar-cell__dots{display:flex; gap:2px; min-height:6px;}
+  .calendar-dot{width:6px; height:6px; border-radius:999px; background:var(--ink-faint);}
+  .calendar-dot--notice{background:var(--gold);}
+  .calendar-dot--personal{background:var(--accent);}
+  .calendar-dot--event{background:var(--warn);}
+  .calendar-cell.is-selected.is-today .calendar-dot{background:#fff;}
+  .calendar-hint{
+    flex:0 0 auto;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    color:var(--ink-faint);
+    font-size:.82rem;
+    line-height:1.5;
+    padding:4px 8px;
+  }
+
+  /* ---------- calendar day popup ---------- */
+  .cal-popup-overlay{
+    position:fixed; inset:0;
+    background:rgba(18,20,18,.4);
+    z-index:45;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .16s ease;
+  }
+  .cal-popup-overlay.is-open{opacity:1; pointer-events:auto;}
+  .cal-popup{
+    position:fixed;
+    top:50%; left:50%;
+    width:min(380px,88vw);
+    max-height:min(64vh,520px);
+    overflow-y:auto;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius-lg);
+    box-shadow:var(--shadow-lg);
+    padding:20px;
+    z-index:46;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    opacity:0;
+    pointer-events:none;
+    transform:translate(-50%,-50%) scale(.94);
+    transition:opacity .16s ease, transform .16s ease;
+  }
+  .cal-popup.is-open{opacity:1; pointer-events:auto; transform:translate(-50%,-50%) scale(1);}
+  .cal-popup__head{display:flex; align-items:center; justify-content:space-between; gap:10px;}
+  .cal-popup__date{font-family:var(--font-main); font-weight:700; font-size:1.15rem;}
+  .cal-popup__body{display:flex; flex-direction:column; gap:8px;}
+
+  /* ---------- checklists ---------- */
+  /* A grid (not a horizontally-scrolling row) so up to 4 checklists lay
+     out side by side and are all visible at once with no scrolling to
+     reach the 3rd/4th card; a 5th+ checklist simply wraps to a new row
+     below instead of requiring horizontal scroll. Column count steps
+     down at the same breakpoints board-main already uses, so checklist
+     cards never get narrower than they can comfortably show names in. */
+  .checklists-row{
+    display:grid;
+    /* auto-fit (not a hard repeat(4,...)) so 1-3 checklists stretch to
+       fill the full row instead of leaving empty trailing columns, while
+       the 380px floor still caps it at 4 per row on a full-width board —
+       a 5th checklist wraps to a new row rather than forcing a 5th
+       (too-narrow) column or a horizontal scrollbar. */
+    grid-template-columns:repeat(auto-fit, minmax(380px,1fr));
+    gap:16px;
+  }
+  @media (max-width:1300px){
+    .checklists-row{grid-template-columns:repeat(auto-fit, minmax(260px,1fr));}
+  }
+  @media (max-width:880px){
+    .checklists-row{grid-template-columns:1fr;}
+  }
+  .checklist-card{
+    min-width:0;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    border-radius:var(--radius-md);
+    padding:16px;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+  }
+  .checklist-card__head{display:flex; flex-direction:column; gap:6px;}
+  .checklist-card__title-row{display:flex; align-items:center; justify-content:space-between; gap:8px;}
+  /* line-height is a fixed rem value here (NOT multiplied by
+     --content-scale, unlike font-size just above) — reserved generously
+     enough to fit the text at the largest "글자 크기" option without
+     clipping. That's what keeps this card's own height constant no
+     matter which size is picked: only the letters grow, the line (and
+     so the card, and so every sibling card sharing this row's height)
+     doesn't. */
+  .checklist-card__title{font-weight:700; font-size:calc(1.05rem * var(--content-scale)); line-height:1.9rem;}
+  .checklist-card__due{font-size:calc(.8rem * var(--content-scale)); color:var(--ink-faint); line-height:1.4rem;}
+  .progress-track{
+    height:8px;
+    border-radius:999px;
+    background:var(--border);
+    overflow:hidden;
+  }
+  .progress-fill{height:100%; background:var(--accent); border-radius:999px; transition:width .25s ease;}
+  .progress-label{font-size:calc(.82rem * var(--content-scale)); color:var(--ink-soft); font-weight:700; line-height:1.4rem;}
+  .chip-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(74px,1fr));
+    gap:8px;
+    /* Tall enough that ~20-24 names fit without scrolling even at the
+       narrowest card width (4 checklists across on one row — a 74px
+       column floor keeps 5 columns at that width, so 24 names is only
+       5 rows); overflow-y stays as a safety net for rosters larger than
+       that instead of stretching the card forever. */
+    max-height:440px;
+    overflow-y:auto;
+    padding-right:2px;
+    align-content:start;
+  }
+  .chip{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:5px;
+    min-height:44px;
+    padding:8px 10px;
+    border-radius:999px;
+    border:1.5px solid var(--border);
+    background:var(--surface);
+    color:var(--ink);
+    font-size:calc(.9rem * var(--content-scale));
+    font-weight:500;
+    cursor:pointer;
+    user-select:none;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    transition:transform .1s ease, background .12s ease, border-color .12s ease, color .12s ease;
+  }
+  .chip:active{transform:scale(.95);}
+  .chip.is-checked{
+    background:var(--accent);
+    border-color:var(--accent);
+    color:#fff;
+    font-weight:700;
+  }
+  .chip svg{width:14px; height:14px; flex:0 0 auto;}
+
+  /* ---------- overlay & drawer ---------- */
+  .overlay{
+    position:fixed; inset:0;
+    background:rgba(18,20,18,.42);
+    backdrop-filter:blur(1px);
+    z-index:40;
+    opacity:0;
+    transition:opacity .18s ease;
+  }
+  .overlay.is-open{opacity:1;}
+  .drawer{
+    position:fixed;
+    top:0; right:0;
+    height:100%;
+    width:min(480px,92vw);
+    background:var(--surface);
+    border-left:1px solid var(--border);
+    box-shadow:var(--shadow-lg);
+    z-index:41;
+    display:flex;
+    flex-direction:column;
+    transform:translateX(100%);
+    transition:transform .22s ease;
+  }
+  .drawer.is-open{transform:translateX(0);}
+  .drawer__header{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:18px 20px;
+    border-bottom:1px solid var(--border);
+  }
+  .drawer__header h2{margin:0; font-family:var(--font-main); font-size:1.2rem;}
+  .drawer-status{padding:0 20px 12px; font-size:.78rem; font-weight:700; display:flex; align-items:center; gap:6px;}
+  .drawer-status.is-ok{color:var(--accent);}
+  .drawer-status.is-bad{color:var(--warn);}
+  .drawer-status.is-pending{color:var(--ink-faint);}
+  .drawer__tabs{
+    display:flex;
+    flex-wrap:wrap; /* 7 tabs: wrap to a 2nd line instead of hiding the last ones off to the right */
+    gap:4px;
+    padding:10px 14px 0;
+    border-bottom:1px solid var(--border);
+    overflow-x:auto;
+  }
+  .tab-btn{
+    background:none;
+    border:none;
+    padding:10px 12px;
+    font-size:.88rem;
+    font-weight:700;
+    color:var(--ink-faint);
+    cursor:pointer;
+    border-bottom:2.5px solid transparent;
+    white-space:nowrap;
+  }
+  .tab-btn.is-active{color:var(--accent); border-bottom-color:var(--accent);}
+  .drawer__body{flex:1; overflow-y:auto; padding:18px 20px 40px;}
+  .tab-panel{display:none; flex-direction:column; gap:18px;}
+  .tab-panel.is-active{display:flex;}
+
+  .field-label{font-size:.82rem; font-weight:700; color:var(--ink-soft); display:block; margin-bottom:6px;}
+  .text-input, .select-input, .textarea-input{
+    width:100%;
+    padding:10px 12px;
+    border-radius:var(--radius-sm);
+    border:1.5px solid var(--border);
+    background:var(--surface);
+    color:var(--ink);
+    font-family:inherit;
+    font-size:.95rem;
+  }
+  .text-input:focus, .select-input:focus, .textarea-input:focus{
+    outline:2px solid var(--accent);
+    outline-offset:1px;
+    border-color:var(--accent);
+  }
+  .textarea-input{resize:vertical; min-height:60px;}
+  .form-row{display:flex; flex-direction:column; gap:4px;}
+  .form-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    padding:11px 16px;
+    border-radius:999px;
+    border:1.5px solid var(--accent);
+    background:var(--accent);
+    color:#fff;
+    font-weight:700;
+    font-size:.9rem;
+    cursor:pointer;
+    transition:opacity .12s ease, transform .1s ease;
+  }
+  .btn:hover{opacity:.9;}
+  .btn:active{transform:scale(.97);}
+  .btn--ghost{background:none; color:var(--accent);}
+  .btn--sm{padding:7px 12px; font-size:.82rem;}
+  .btn--full{width:100%;}
+
+  .settings-section{display:flex; flex-direction:column; gap:10px;}
+  .settings-section__title{font-weight:700; font-size:.95rem;}
+  .roster-chip-list{display:flex; flex-wrap:wrap; gap:8px;}
+  .roster-chip{
+    display:inline-flex; align-items:center; gap:6px;
+    padding:6px 6px 6px 12px;
+    border-radius:999px;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    font-size:.88rem;
+  }
+  .roster-chip button{
+    width:20px; height:20px;
+    border-radius:999px;
+    border:none;
+    background:var(--border);
+    color:var(--ink-soft);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    font-size:.7rem;
+    line-height:1;
+  }
+  .roster-add-row{display:flex; gap:8px;}
+
+  .tt-grid{
+    display:grid;
+    grid-template-columns:2.4em repeat(5,1fr);
+    gap:6px;
+    align-items:center;
+    font-size:.82rem;
+  }
+  .tt-grid__head{font-weight:700; text-align:center; color:var(--ink-soft); padding-bottom:2px;}
+  .tt-grid input{
+    width:100%;
+    padding:6px;
+    border-radius:8px;
+    border:1.5px solid var(--border);
+    background:var(--surface);
+    color:var(--ink);
+    font-size:.8rem;
+    text-align:center;
+  }
+  .tt-grid__period{
+    display:flex; align-items:center; justify-content:center;
+    font-weight:700; color:var(--ink-faint);
+  }
+
+  .settings-list{display:flex; flex-direction:column; gap:8px;}
+  .settings-list-item{
+    display:flex; align-items:flex-start; justify-content:space-between; gap:10px;
+    padding:10px 12px;
+    border-radius:var(--radius-sm);
+    border:1px solid var(--border);
+    background:var(--surface-2);
+  }
+  .settings-list-item.is-past{opacity:.5;}
+  .settings-list-item.is-done{opacity:.6;}
+  .settings-list-item.is-done .settings-list-item__title{text-decoration:line-through; text-decoration-color:var(--ink-faint);}
+  .settings-list-item__main{display:flex; flex-direction:column; gap:3px; min-width:0;}
+  .settings-list-item__title{font-weight:700; font-size:.92rem;}
+  .settings-list-item__meta{font-size:.78rem; color:var(--ink-faint);}
+  .settings-list-item__actions{display:flex; align-items:flex-start; gap:6px; flex:0 0 auto;}
+  .badge-done{background:var(--accent); color:#fff; gap:4px;}
+  .badge-done svg{width:11px; height:11px;}
+  .icon-btn--danger{width:36px; height:36px; flex:0 0 auto;}
+  .icon-btn--danger svg{width:16px; height:16px;}
+  .icon-btn--danger:hover{color:var(--warn); border-color:var(--warn);}
+  .icon-btn--complete{width:36px; height:36px; flex:0 0 auto;}
+  .icon-btn--complete svg{width:16px; height:16px;}
+  .icon-btn--complete:hover{color:var(--accent); border-color:var(--accent);}
+  .icon-btn--complete.is-active{background:var(--accent); border-color:var(--accent); color:#fff;}
+
+  .photo-thumb-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(88px,1fr));
+    gap:8px;
+  }
+  .photo-thumb{
+    position:relative;
+    aspect-ratio:1/1;
+    border-radius:10px;
+    overflow:hidden;
+    border:1px solid var(--border);
+    background:var(--surface-2);
+  }
+  .photo-thumb img{width:100%; height:100%; object-fit:cover; display:block;}
+  .photo-thumb button{
+    position:absolute;
+    top:3px; right:3px;
+    width:22px; height:22px;
+    border-radius:999px;
+    border:none;
+    background:rgba(20,18,14,.55);
+    color:#fff;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    font-size:.7rem;
+    line-height:1;
+  }
+
+  ::-webkit-scrollbar{width:9px; height:9px;}
+  ::-webkit-scrollbar-thumb{background:var(--border); border-radius:999px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+
+  /* ---------- status banner & toasts ---------- */
+  .status-banner{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    padding:10px 16px;
+    background:var(--warn-soft);
+    color:var(--warn);
+    font-size:.85rem;
+    font-weight:700;
+    text-align:center;
+    border-bottom:1px solid var(--warn);
+  }
+  .status-banner button{
+    background:var(--warn);
+    color:#fff;
+    border:none;
+    border-radius:999px;
+    padding:.4em 1em;
+    font-weight:700;
+    font-size:.8rem;
+    cursor:pointer;
+  }
+  .toast-stack{
+    position:fixed;
+    right:18px; bottom:18px;
+    z-index:60;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    align-items:flex-end;
+  }
+  .toast{
+    display:flex; align-items:center; gap:8px;
+    padding:10px 16px;
+    border-radius:999px;
+    background:var(--ink);
+    color:var(--bg);
+    font-size:.85rem;
+    font-weight:700;
+    box-shadow:var(--shadow-lg);
+    opacity:0;
+    transform:translateY(6px);
+    transition:opacity .18s ease, transform .18s ease;
+  }
+  .toast.is-visible{opacity:1; transform:translateY(0);}
+  .toast.is-error{background:var(--warn);}
+
+  /* ---------- weather (header, left column) ---------- */
+  /* Lives in the header's otherwise-empty first grid column, so adding
+     it changes nothing about where the date, clock or cards sit. */
+  .board-header__weather{
+    grid-column:1;
+    grid-row:1;
+    justify-self:start;
+    min-width:0;
+    max-width:100%;
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    position:relative;
+    z-index:1;
+  }
+  .wx-main{display:flex; align-items:center; gap:12px; min-width:0; flex-wrap:wrap; row-gap:6px;}
+  .wx-main .dust{margin-left:4px;}
+  .wx-icon{font-size:clamp(2rem,3.4vw,2.9rem); line-height:1; flex:0 0 auto;}
+  .wx-temp{font-size:clamp(1.6rem,2.8vw,2.4rem); font-weight:700; line-height:1;}
+  .wx-detail{display:flex; flex-direction:column; gap:3px; min-width:0;}
+  .wx-desc{font-size:clamp(.85rem,1.1vw,1rem); font-weight:700; color:var(--ink-soft); white-space:nowrap;}
+  .wx-sub{font-size:clamp(.72rem,.95vw,.86rem); color:var(--ink-faint); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .wx-sub b{color:var(--ink-soft);}
+  .wx-sub .is-max{color:var(--warn);}
+  .wx-sub .is-min{color:#3A78C2;}
+  .wx-chips{display:flex; flex-wrap:wrap; gap:4px; margin-top:1px;}
+  .wx-chip{
+    font-size:clamp(.68rem,.9vw,.8rem); font-weight:700;
+    padding:2px 9px; border-radius:999px;
+    background:var(--surface); border:1px solid var(--border); color:var(--ink-soft);
+    white-space:nowrap;
+  }
+
+  /* Fine-dust panel: face + grade word + 4-step colour gauge + what to do.
+     Same 4 colours students see on 에어코리아 / school dust flags
+     (파랑 좋음 · 초록 보통 · 주황 나쁨 · 빨강 매우 나쁨). */
+  .dust{
+    --dust-c:#2F7ED8; --dust-bg:#E4F0FC;
+    display:flex; align-items:center; gap:9px;
+    padding:6px 12px 6px 8px;
+    border-radius:16px;
+    background:var(--dust-bg);
+    border:1.5px solid color-mix(in srgb, var(--dust-c) 35%, transparent);
+    flex:0 0 auto;
+  }
+  .dust--0{--dust-c:#2F7ED8; --dust-bg:#E4F0FC;}
+  .dust--1{--dust-c:#239B63; --dust-bg:#E2F4EA;}
+  .dust--2{--dust-c:#E0821A; --dust-bg:#FCEEDA;}
+  .dust--3{--dust-c:#D8432F; --dust-bg:#FBE1DC;}
+  :root[data-theme="dark"] .dust{--dust-bg:color-mix(in srgb, var(--dust-c) 18%, var(--surface));}
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]) .dust{--dust-bg:color-mix(in srgb, var(--dust-c) 18%, var(--surface));}
+  }
+  .dust__face{font-size:clamp(1.7rem,2.6vw,2.3rem); line-height:1;}
+  .dust__body{display:flex; flex-direction:column; gap:3px; min-width:0;}
+  .dust__title{font-size:clamp(.72rem,.9vw,.82rem); font-weight:700; color:var(--ink-soft); white-space:nowrap;}
+  .dust__title b{font-size:1.3em; color:var(--dust-c); margin-left:2px;}
+  .dust__gauge{display:grid; grid-template-columns:repeat(4,1fr); gap:3px; width:clamp(84px,7vw,120px);}
+  .dust__gauge i{height:6px; border-radius:3px; opacity:.22;}
+  .dust__gauge i:nth-child(1){background:#2F7ED8;}
+  .dust__gauge i:nth-child(2){background:#239B63;}
+  .dust__gauge i:nth-child(3){background:#E0821A;}
+  .dust__gauge i:nth-child(4){background:#D8432F;}
+  .dust__gauge i.is-on{opacity:1; transform:scaleY(1.5);}
+  .dust__tip{font-size:clamp(.66rem,.82vw,.76rem); font-weight:700; color:var(--dust-c); white-space:nowrap;}
+  .wx-chip.rain{background:#DCEBFA; color:#1F5FA8; border-color:transparent;}
+  :root[data-theme="dark"] .wx-chip.pm-good, :root[data-theme="dark"] .wx-chip.rain{background:rgba(90,150,220,.18); color:#9CC4F0;}
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]) .wx-chip.pm-good, :root:not([data-theme="light"]) .wx-chip.rain{background:rgba(90,150,220,.18); color:#9CC4F0;}
+  }
+  .wx-empty{font-size:.82rem; color:var(--ink-faint); line-height:1.4;}
+  .wx-empty button{border:none; background:none; color:var(--accent); font-weight:700; cursor:pointer; padding:0; font-size:inherit; text-decoration:underline;}
+  /* AI "오늘의 한마디" speech bubble under the weather */
+  .ai-line{
+    display:flex; align-items:flex-start; gap:6px;
+    max-width:min(34vw,520px);
+    padding:5px 12px;
+    border-radius:14px 14px 14px 4px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    box-shadow:var(--shadow-sm);
+    font-size:clamp(.8rem,1.05vw,.98rem);
+    font-weight:700;
+    color:var(--ink);
+    line-height:1.4;
+  }
+  .ai-line__tag{flex:0 0 auto; font-size:.68em; font-weight:700; color:var(--accent); background:var(--accent-soft); border-radius:999px; padding:2px 7px; margin-top:.15em;}
+  .ai-line__text{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+
+  /* ---------- meal (sidebar card above the photo frame) ---------- */
+  .meal-card{
+    gap:10px;
+    background:
+      radial-gradient(120% 70% at 100% 0%, var(--gold-soft), transparent 60%),
+      var(--surface);
+  }
+  .meal-card__head{display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px 8px; flex:0 0 auto;}
+  .meal-card__title{display:flex; align-items:center; gap:8px; font-family:var(--font-main); font-size:clamp(1.15rem,1.6vw,1.45rem); font-weight:700; margin:0;}
+  .meal-card__title-ico{
+    width:1.8em; height:1.8em; border-radius:50%;
+    display:inline-flex; align-items:center; justify-content:center;
+    background:var(--gold-soft); font-size:.95em;
+  }
+  .meal-card__meta{
+    font-size:.7rem; font-weight:700; white-space:nowrap;
+    color:var(--gold); background:var(--gold-soft);
+    padding:3px 9px; border-radius:999px;
+  }
+  .meal-card__meta:empty{display:none;}
+  /* The list scrolls inside the card instead of spilling over the photo
+     frame below when a menu is unusually long. */
+  #mealBody{flex:1 1 auto; min-height:0; overflow-y:auto;}
+  /* Menu-board style: one dish per line with a food icon, dashed rules
+     between lines; rice & soup get a soft highlight, dessert/milk a gold
+     name. Names stay on one line so the card stays short. */
+  .meal-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column;}
+  .meal-dish{
+    display:flex; align-items:center; gap:7px;
+    min-width:0;
+    padding:5px 8px 5px 5px;
+    border-bottom:1px dashed var(--border);
+  }
+  .meal-dish:last-child{border-bottom:none;}
+  .meal-dish__ico{flex:0 0 1.5em; text-align:center; font-size:clamp(1rem,1.2vw,1.2rem); line-height:1.3;}
+  .meal-dish__name{
+    flex:1 1 auto; min-width:0;
+    font-size:clamp(calc(.9rem * var(--content-scale)),1.08vw,calc(1.1rem * var(--content-scale)));
+    font-weight:700; line-height:1.4;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .meal-dish__allergy{flex:0 0 auto; font-size:.66rem; font-weight:500; color:var(--ink-faint); white-space:nowrap;}
+  .meal-dish--main{background:var(--accent-soft); border-radius:9px; border-bottom-color:transparent; margin-bottom:2px;}
+  .meal-dish--main .meal-dish__name{color:var(--accent);}
+  .meal-dish--dessert .meal-dish__name{color:var(--gold);}
+  .meal-list__type{grid-column:1 / -1; font-size:.72rem; font-weight:700; color:var(--gold); margin-top:2px;}
+  .meal-empty{font-size:.8rem; color:var(--ink-faint); line-height:1.45; display:flex; align-items:center; gap:8px;}
+  .meal-empty__ico{font-size:1.6rem; opacity:.85;}
+  .meal-empty button{border:none; background:none; color:var(--accent); font-weight:700; cursor:pointer; padding:0; font-size:inherit; text-decoration:underline;}
+
+  /* ---------- settings: 날씨·급식 tab ---------- */
+  .school-results{display:flex; flex-direction:column; gap:6px;}
+  .school-result{
+    text-align:left; cursor:pointer;
+    padding:9px 12px; border-radius:var(--radius-sm);
+    border:1.5px solid var(--border); background:var(--surface-2); color:var(--ink);
+    font-family:inherit;
+  }
+  .school-result:hover{border-color:var(--accent);}
+  .school-result b{display:block; font-size:.92rem;}
+  .school-result span{font-size:.76rem; color:var(--ink-faint);}
+  .picked-box{padding:10px 12px; border-radius:var(--radius-sm); background:var(--accent-soft); color:var(--accent); font-size:.86rem; font-weight:700; line-height:1.45;}
+  .picked-box.is-empty{background:var(--surface-2); color:var(--ink-faint); font-weight:500;}
+  .check-row{display:flex; align-items:center; gap:8px; font-size:.88rem; cursor:pointer;}
+  .check-row input{width:18px; height:18px; accent-color:var(--accent);}
+  .key-status{font-size:.8rem; font-weight:700;}
+  .key-status.is-ok{color:var(--accent);}
+  .key-status.is-none{color:var(--ink-faint);}
+  .ai-preview{padding:10px 12px; border-radius:var(--radius-sm); border:1px dashed var(--border); font-size:.88rem; line-height:1.5; min-height:2.6em; color:var(--ink);}
+  .ai-preview.is-error{color:var(--warn); border-color:var(--warn);}
+  .settings-divider{border:none; border-top:1px solid var(--border); margin:4px 0;}
+  .update-box{padding-top:14px; border-top:1px solid var(--border);}
+  .update-box__text{font-size:.88rem; font-weight:700; line-height:1.5;}
+  .update-box__text.is-ready{color:var(--accent);}
+  .update-box__text.is-error{color:var(--warn);}
+  .update-box__notes{font-size:.78rem; color:var(--ink-soft); white-space:pre-wrap; max-height:120px; overflow-y:auto; padding:8px 10px; border-radius:var(--radius-sm); background:var(--surface-2);}
+  .tab-panel[data-panel="live"] .roster-add-row .btn{flex:0 0 auto; white-space:nowrap;}
+  .tab-panel[data-panel="live"] .roster-add-row .select-input{flex:1 1 auto; min-width:0;}
+</style>
+
+<div id="statusBanner" class="status-banner" hidden></div>
+<div id="toastStack" class="toast-stack"></div>
+
+<div id="app">
+  <header class="board-header">
+    <div id="weatherBox" class="board-header__weather" hidden></div>
+
+    <div class="board-header__left">
+      <button id="classNameBtn" class="class-name" type="button" title="학급 이름 수정">
+        <span id="classNameText">3학년 2반</span>
+      </button>
+      <div class="board-header__date">
+        <span id="dateText" class="date-text"></span>
+        <span id="dayBadge" class="day-badge"></span>
+      </div>
+    </div>
+
+    <div class="board-header__right">
+      <span id="clock" class="clock"></span>
+      <button id="settingsBtn" class="icon-btn" type="button" aria-label="설정 열기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="board-body">
+    <main class="board-main">
+      <section class="card card--timetable">
+        <div class="card__header-row">
+          <h2 class="card__title">오늘의 시간표</h2>
+          <button id="ttEditBtn" class="icon-btn icon-btn--sm" type="button" aria-label="오늘 시간표 수정">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+          </button>
+        </div>
+        <div id="ttOverrideHint" class="tt-override-hint" hidden>
+          오늘만 임시로 수정된 시간표예요
+          <button id="ttQuickResetBtn" type="button" class="tt-override-hint__reset">기본으로</button>
+        </div>
+        <div id="timetableBody" class="timetable-list"></div>
+        <div id="ttEditActions" class="tt-edit-actions" hidden>
+          <button id="ttResetBtn" type="button" class="btn btn--ghost btn--sm">기본으로</button>
+          <div class="tt-edit-actions__right">
+            <button id="ttCancelBtn" type="button" class="btn btn--ghost btn--sm">취소</button>
+            <button id="ttSaveBtn" type="button" class="btn btn--sm">저장</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="mealCard" class="card meal-card" hidden>
+        <div class="meal-card__head">
+          <h2 class="meal-card__title"><span class="meal-card__title-ico" aria-hidden="true">🍱</span>오늘의 급식</h2>
+          <span id="mealMeta" class="meal-card__meta"></span>
+        </div>
+        <div id="mealBody"></div>
+      </section>
+
+      <section class="card card--calendar">
+        <h2 class="card__title">학교 행사 달력</h2>
+        <div class="calendar-nav">
+          <button id="calPrevBtn" class="icon-btn icon-btn--sm" type="button" aria-label="이전 달">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          </button>
+          <span id="calendarLabel" class="calendar-nav__label"></span>
+          <button id="calNextBtn" class="icon-btn icon-btn--sm" type="button" aria-label="다음 달">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </button>
+          <button id="calTodayBtn" class="btn btn--ghost btn--sm" type="button">오늘</button>
+        </div>
+        <div id="calendarWeekdays" class="calendar-grid__head"></div>
+        <div id="calendarGrid" class="calendar-grid"></div>
+        <div class="calendar-hint">날짜를 터치하면 그날 일정이 작은 창으로 열려요.</div>
+      </section>
+
+      <section class="card card--notices">
+        <h2 class="card__title">오늘의 안내사항 · 학생 일정</h2>
+        <div id="noticesBody" class="notices-list"></div>
+      </section>
+    </main>
+
+    <aside class="board-sidebar">
+      <div class="photo-stack-head">
+        <span class="photo-stack-head__label">우리반 사진</span>
+        <div class="photo-stack-head__nav">
+          <button id="photoPrevBtn" class="photo-frame-row__nav" type="button" aria-label="이전 사진" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          </button>
+          <button id="photoNextBtn" class="photo-frame-row__nav" type="button" aria-label="다음 사진" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </button>
+        </div>
+      </div>
+      <div id="photoFrameGroup" class="photo-stack">
+        <div class="photo-frame" data-slot="0">
+          <img class="photo-frame__img" id="photoImg0" alt="" />
+          <div class="photo-frame__empty" id="photoEmpty0">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+            <span>학생 사진을 등록해보세요</span>
+          </div>
+        </div>
+        <div class="photo-frame" data-slot="1" id="photoFrame1" hidden>
+          <img class="photo-frame__img" id="photoImg1" alt="" />
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <section class="card card--checklists">
+    <div class="card__header-row">
+      <h2 class="card__title">제출현황 체크리스트</h2>
+      <span class="hint-text">이름을 터치하면 제출 체크가 됩니다</span>
+    </div>
+    <div id="checklistsBody" class="checklists-row"></div>
+  </section>
+</div>
+
+<div id="calPopupOverlay" class="cal-popup-overlay" hidden></div>
+<div id="calPopup" class="cal-popup" hidden>
+  <div class="cal-popup__head">
+    <span id="calPopupDate" class="cal-popup__date"></span>
+    <button id="calPopupCloseBtn" class="icon-btn icon-btn--sm" type="button" aria-label="닫기">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+    </button>
+  </div>
+  <div id="calPopupBody" class="cal-popup__body"></div>
+</div>
+
+<div id="overlay" class="overlay" hidden></div>
+<aside id="drawer" class="drawer" hidden>
+  <div class="drawer__header">
+    <h2>학급 보드 설정</h2>
+    <button id="closeDrawerBtn" class="icon-btn" type="button" aria-label="닫기">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+    </button>
+  </div>
+  <div id="drawerStatus" class="drawer-status is-pending">● 저장 상태 확인 중… </div>
+  <div class="drawer__tabs">
+    <button class="tab-btn is-active" type="button" data-tab="class">학급 · 시간표</button>
+    <button class="tab-btn" type="button" data-tab="roster">학생 명단</button>
+    <button class="tab-btn" type="button" data-tab="rules" hidden>우리 반 약속</button>
+    <button class="tab-btn" type="button" data-tab="events">안내 · 일정</button>
+    <button class="tab-btn" type="button" data-tab="checklists">체크리스트</button>
+    <button class="tab-btn" type="button" data-tab="photos">사진첩</button>
+    <button class="tab-btn" type="button" data-tab="live">날씨 · 급식</button>
+  </div>
+  <div class="drawer__body">
+
+    <div class="tab-panel is-active" data-panel="class">
+      <div class="form-row">
+        <label class="field-label" for="classNameInput">학급 이름</label>
+        <input id="classNameInput" class="text-input" type="text" placeholder="예: 3학년 2반" />
+      </div>
+      <div class="form-row">
+        <label class="field-label" for="fontSelect">보드 글꼴</label>
+        <select id="fontSelect" class="select-input">
+          <option value="batang">단정한 명조체</option>
+          <option value="noto">기본 고딕체</option>
+          <option value="dodum">동글동글체</option>
+          <option value="gaegu">손글씨체</option>
+          <option value="jua">귀여운 고딕체</option>
+        </select>
+        <span class="hint-text">학급 이름, 날짜, 메뉴 제목까지 보드의 모든 글자에 함께 적용돼요.</span>
+      </div>
+      <div class="form-row">
+        <label class="field-label" for="fontSizeSelect">글자 크기</label>
+        <select id="fontSizeSelect" class="select-input">
+          <option value="small">작게</option>
+          <option value="normal">보통</option>
+          <option value="large">크게</option>
+          <option value="xlarge">아주 크게</option>
+        </select>
+        <span class="hint-text">시간표 · 우리 반 약속 · 안내사항 · 체크리스트의 글자 크기만 바뀌어요. 화면 제목이나 달력, 카드 크기는 그대로라 레이아웃이 깨지지 않아요.</span>
+      </div>
+      <div class="settings-section">
+        <span class="settings-section__title">요일별 시간표</span>
+        <div id="ttGrid" class="tt-grid"></div>
+      </div>
+      <button id="saveClassBtn" class="btn btn--full" type="button">저장하기</button>
+
+      <div id="updateSection" class="settings-section update-box" hidden>
+        <span class="settings-section__title">프로그램 업데이트</span>
+        <div id="updateText" class="update-box__text"></div>
+        <div id="updateNotes" class="update-box__notes" hidden></div>
+        <div class="roster-add-row">
+          <button id="updateCheckBtn" class="btn btn--ghost btn--sm" type="button">새 버전 확인</button>
+          <button id="updateApplyBtn" class="btn btn--sm" type="button" hidden>지금 적용 (다시 시작)</button>
+        </div>
+        <span class="hint-text">새 버전은 GitHub에서 자동으로 받아 두었다가, 다음에 켤 때나 밤사이(0~5시)에 적용돼요. 학급 데이터는 그대로예요.</span>
+      </div>
+    </div>
+
+    <div class="tab-panel" data-panel="roster">
+      <div class="settings-section">
+        <span class="settings-section__title">우리반 학생 명단 (<span id="rosterCount">0</span>명)</span>
+        <div id="rosterChipList" class="roster-chip-list"></div>
+        <div class="roster-add-row">
+          <input id="rosterAddInput" class="text-input" type="text" placeholder="학생 이름 입력 후 추가" />
+          <button id="rosterAddBtn" class="btn btn--sm" type="button">추가</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-panel" data-panel="rules">
+      <div class="settings-section">
+        <span class="settings-section__title">새 약속 추가</span>
+        <div class="roster-add-row">
+          <input id="ruleAddInput" class="text-input" type="text" placeholder="예: 친구를 배려하고 고운 말을 사용해요" />
+          <button id="ruleAddBtn" class="btn btn--sm" type="button">추가</button>
+        </div>
+      </div>
+      <div class="settings-section">
+        <span class="settings-section__title">등록된 약속 (<span id="ruleCount">0</span>개)</span>
+        <div id="rulesSettingsList" class="settings-list"></div>
+      </div>
+    </div>
+
+    <div class="tab-panel" data-panel="events">
+      <div class="settings-section">
+        <span class="settings-section__title">새 안내사항 · 일정 추가</span>
+        <div class="form-row">
+          <label class="field-label" for="evDate">날짜</label>
+          <input id="evDate" class="text-input" type="date" />
+        </div>
+        <div class="form-row">
+          <label class="field-label" for="evCat">구분</label>
+          <select id="evCat" class="select-input">
+            <option value="notice">공지사항</option>
+            <option value="personal">학생 일정</option>
+            <option value="event">학급행사</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label class="field-label" for="evTitle">내용</label>
+          <input id="evTitle" class="text-input" type="text" placeholder="예: 현장체험학습 신청서 제출" />
+        </div>
+        <div class="form-row">
+          <label class="field-label" for="evMemo">메모 (선택)</label>
+          <textarea id="evMemo" class="textarea-input" placeholder="추가로 안내할 내용"></textarea>
+        </div>
+        <button id="evAddBtn" class="btn btn--full" type="button">추가하기</button>
+      </div>
+      <div class="settings-section">
+        <span class="settings-section__title">등록된 안내사항 · 일정</span>
+        <div id="eventsList" class="settings-list"></div>
+      </div>
+    </div>
+
+    <div class="tab-panel" data-panel="checklists">
+      <div class="settings-section">
+        <span class="settings-section__title">새 체크리스트 만들기</span>
+        <div class="form-row">
+          <label class="field-label" for="clTitle">제목</label>
+          <input id="clTitle" class="text-input" type="text" placeholder="예: 알림장 확인 및 서명" />
+        </div>
+        <div class="form-grid">
+          <div class="form-row">
+            <label class="field-label" for="clCat">구분</label>
+            <select id="clCat" class="select-input">
+              <option value="homework">숙제</option>
+              <option value="form">안내장</option>
+              <option value="etc">기타</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label class="field-label" for="clDue">마감일 (선택)</label>
+            <input id="clDue" class="text-input" type="date" />
+          </div>
+        </div>
+        <button id="clAddBtn" class="btn btn--full" type="button">만들기</button>
+      </div>
+      <div class="settings-section">
+        <span class="settings-section__title">진행 중인 체크리스트</span>
+        <div id="checklistsSettingsList" class="settings-list"></div>
+      </div>
+    </div>
+
+    <div class="tab-panel" data-panel="photos">
+      <div class="settings-section">
+        <span class="settings-section__title">사진 전환 간격</span>
+        <select id="photoIntervalSelect" class="select-input">
+          <option value="10">10분마다</option>
+          <option value="30">30분마다</option>
+          <option value="60">1시간마다</option>
+          <option value="180">3시간마다</option>
+          <option value="360">6시간마다</option>
+        </select>
+        <span class="hint-text">화면 위쪽 사진틀이 이 간격으로 자동으로 다음 사진으로 바뀌어요.</span>
+      </div>
+      <div class="settings-section">
+        <span class="settings-section__title">사진 추가</span>
+        <input id="photoUploadInput" class="text-input" type="file" accept="image/*" multiple />
+        <span class="hint-text">여러 장을 한 번에 선택할 수 있어요. 업로드하면 자동으로 크기를 줄여서 저장해요.</span>
+      </div>
+      <div class="settings-section">
+        <span class="settings-section__title">등록된 사진 (<span id="photoCount">0</span>장)</span>
+        <div id="photoThumbGrid" class="photo-thumb-grid"></div>
+      </div>
+    </div>
+
+    <div class="tab-panel" data-panel="live">
+      <div class="settings-section">
+        <span class="settings-section__title">우리 학교 (급식)</span>
+        <div class="roster-add-row">
+          <input id="schoolSearchInput" class="text-input" type="text" placeholder="예: 전주서원초" />
+          <button id="schoolSearchBtn" class="btn btn--sm" type="button">검색</button>
+        </div>
+        <label class="check-row"><input id="schoolJbOnly" type="checkbox" checked /> 전북 학교만 찾기</label>
+        <div id="schoolResults" class="school-results"></div>
+        <div id="schoolPicked" class="picked-box is-empty">아직 학교를 고르지 않았어요.</div>
+        <span class="hint-text">나이스 교육정보 개방포털에서 학교와 급식 식단을 가져와요. 결과가 많으면 학교 이름을 조금 더 정확히 적어주세요.</span>
+      </div>
+
+      <div class="settings-section">
+        <span class="settings-section__title">날씨 지역</span>
+        <select id="wxRegionSelect" class="select-input"></select>
+        <span class="hint-text">학교를 고르면 학교 주소에 맞춰 자동으로 바뀌어요. 날씨와 미세먼지는 30분마다 새로 받아와요.</span>
+      </div>
+
+      <div class="settings-section">
+        <span class="settings-section__title">보드에 표시하기</span>
+        <label class="check-row"><input id="showWeatherChk" type="checkbox" /> 날씨 · 미세먼지 (화면 위쪽 왼편)</label>
+        <label class="check-row"><input id="showMealChk" type="checkbox" /> 오늘의 급식 (시간표 옆)</label>
+        <label class="check-row"><input id="showAllergyChk" type="checkbox" /> 급식 메뉴 옆에 알레르기 번호도 작게 표시</label>
+      </div>
+
+      <hr class="settings-divider" />
+
+      <div class="settings-section">
+        <span class="settings-section__title">전북AI 오늘의 한마디 (선택)</span>
+        <span class="hint-text">전북AI(ai.jbe.go.kr) 왼쪽 아래 「API Gateway」에서 발급받은 API 키를 등록하면, 오늘 날씨와 급식을 보고 학생들에게 건네는 한마디를 하루 한 번 만들어 날씨 아래에 띄워요. 날씨와 급식 메뉴만 보내고 학생 이름 등 학급 정보는 보내지 않아요.</span>
+        <div class="roster-add-row">
+          <input id="aiKeyInput" class="text-input" type="password" autocomplete="off" placeholder="API 키 붙여넣기" />
+          <button id="aiKeySaveBtn" class="btn btn--sm" type="button">등록</button>
+        </div>
+        <div class="roster-add-row" style="align-items:center; justify-content:space-between;">
+          <span id="aiKeyStatus" class="key-status is-none">등록된 키 없음</span>
+          <button id="aiKeyDeleteBtn" class="btn btn--ghost btn--sm" type="button" hidden>키 삭제</button>
+        </div>
+        <span class="hint-text">키는 이 컴퓨터에만, Windows 사용자 계정 보호로 암호화해서 저장돼요. 보드 화면에는 끝 4자리만 보여요.</span>
+      </div>
+
+      <div class="settings-section">
+        <span class="settings-section__title">사용할 AI 모델</span>
+        <div class="roster-add-row">
+          <select id="aiModelSelect" class="select-input"></select>
+          <button id="aiModelsBtn" class="btn btn--ghost btn--sm" type="button">목록 불러오기</button>
+        </div>
+        <label class="check-row"><input id="aiEnabledChk" type="checkbox" /> 오늘의 한마디 보드에 띄우기</label>
+        <span class="hint-text">하루 한 번만 호출해서 크레딧이 아주 조금 들어요. 가벼운 모델(Flash · Lite · mini · Luna 등)이면 충분해요.</span>
+        <button id="aiTryBtn" class="btn btn--ghost btn--sm" type="button">지금 한마디 새로 만들기</button>
+        <div id="aiPreview" class="ai-preview">아직 만든 한마디가 없어요.</div>
+      </div>
+
+      <hr class="settings-divider" />
+
+      <div class="settings-section">
+        <span class="settings-section__title">나이스 인증키 (선택)</span>
+        <input id="neisKeyInput" class="text-input" type="text" autocomplete="off" placeholder="없어도 괜찮아요" />
+        <span class="hint-text">인증키 없이도 급식은 잘 나와요. 학교 검색 결과가 5개까지만 보이는 게 불편할 때만 open.neis.go.kr 에서 발급받아 넣어주세요.</span>
+      </div>
+
+      <button id="saveLiveBtn" class="btn btn--full" type="button">저장하기</button>
+    </div>
+
+  </div>
+</aside>
+
+<script src="local-db.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  // Surface anything unexpected instead of letting it fail silently —
+  // this is what makes "it just doesn't work" diagnosable from a screenshot.
+  window.addEventListener("error", function(ev){
+    try { reportClientError("예상치 못한", ev.error || ev.message); } catch(ignored){}
+  });
+  window.addEventListener("unhandledrejection", function(ev){
+    try { reportClientError("예상치 못한(비동기)", ev.reason); } catch(ignored){}
+  });
+
+  var TRASH_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>';
+  var CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+  var EDIT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>';
+
+  var DAY_KEYS = ["sun","mon","tue","wed","thu","fri","sat"];
+  var DAY_LABELS_KR = ["일요일","월요일","화요일","수요일","목요일","금요일","토요일"];
+  var WEEKDAY_KEYS = ["mon","tue","wed","thu","fri"];
+  var WEEKDAY_LABELS = ["월","화","수","목","금"];
+
+  var EVENT_CATS = {
+    notice:   {label:"공지사항", cls:"badge-notice"},
+    personal: {label:"학생 일정", cls:"badge-personal"},
+    event:    {label:"학급행사", cls:"badge-event"}
+  };
+  var CHECK_CATS = {
+    homework: {label:"숙제", cls:"badge-homework"},
+    form:     {label:"안내장", cls:"badge-form"},
+    etc:      {label:"기타", cls:"badge-etc"}
+  };
+
+  // One font family now drives EVERY piece of text on the board — class
+  // name, date, day badge, every card/menu title, body text, all of it —
+  // via the single --font-main variable, so there's exactly one setting
+  // to change instead of headings quietly staying serif forever.
+  var FONT_PRESETS = {
+    batang: {label:"단정한 명조체",   family:'"Gowun Batang","Noto Sans KR",serif'},
+    noto:   {label:"기본 고딕체",     family:'"Noto Sans KR","Malgun Gothic",sans-serif'},
+    dodum:  {label:"동글동글체",      family:'"Gowun Dodum","Noto Sans KR",sans-serif'},
+    gaegu:  {label:"손글씨체",        family:'"Gaegu","Noto Sans KR",sans-serif'},
+    jua:    {label:"귀여운 고딕체",   family:'"Jua","Noto Sans KR",sans-serif'}
+  };
+  // A separate "글자 크기" setting, deliberately NOT wired through the
+  // same broad mechanism as font family above. Only content text that
+  // already lives inside a scrollable list (timetable/rules/notices/
+  // checklists — see the calc(var(--content-scale) * ...) font-size
+  // rules throughout the CSS) responds to this. Card sizes, the grid
+  // layout, the header date/clock, and card titles are deliberately left
+  // out, so no matter which size is picked here, every card stays
+  // exactly where and as big as it always was — larger text just means
+  // a list scrolls a little sooner internally, never a layout shift.
+  var FONT_SIZE_PRESETS = {
+    small:  {label:"작게",       scale:0.9},
+    normal: {label:"보통",       scale:1},
+    large:  {label:"크게",       scale:1.15},
+    xlarge: {label:"아주 크게",  scale:1.3}
+  };
+  function applyFont(){
+    var preset = FONT_PRESETS[state.fontKey] || FONT_PRESETS.batang;
+    document.documentElement.style.setProperty("--font-main", preset.family);
+    var sizePreset = FONT_SIZE_PRESETS[state.fontSizeKey] || FONT_SIZE_PRESETS.normal;
+    document.documentElement.style.setProperty("--content-scale", sizePreset.scale);
+  }
+
+  // ---------------- calendar: holidays ----------------
+  // Public (관공서) holidays actually observed by schools — deliberately
+  // excludes 근로자의날(노동절, 5/1: banks/companies close, school does
+  // not) and 제헌절(7/17: a 국경일 but not a day off since 2008) even
+  // though both show up on generic "holiday calendar" sites, since
+  // showing either as a red/no-school day here would just be wrong.
+  // Election days aren't included either — those are one-off and not
+  // worth guessing at.
+  // Lunar-calendar holidays (설날/추석/부처님오신날) and the substitute
+  // (대체공휴일) days that follow when a holiday lands on a weekend
+  // shift every year, so this can only ever be a fixed table, not a
+  // formula — researched and filled in through 2028 as of 2026-09; a
+  // future request can extend it once these years run out.
+  var HOLIDAYS = {
+    // 2025
+    "2025-01-01":"신정", "2025-01-27":"임시공휴일", "2025-01-28":"설날 연휴", "2025-01-29":"설날", "2025-01-30":"설날 연휴",
+    "2025-03-01":"삼일절", "2025-03-03":"대체공휴일(삼일절)",
+    "2025-05-05":"어린이날·부처님오신날", "2025-05-06":"대체공휴일(부처님오신날)",
+    "2025-06-06":"현충일", "2025-08-15":"광복절", "2025-10-03":"개천절",
+    "2025-10-05":"추석 연휴", "2025-10-06":"추석", "2025-10-07":"추석 연휴", "2025-10-08":"대체공휴일(추석)",
+    "2025-10-09":"한글날", "2025-12-25":"크리스마스",
+    // 2026
+    "2026-01-01":"신정",
+    "2026-02-16":"설날 연휴", "2026-02-17":"설날", "2026-02-18":"설날 연휴",
+    "2026-03-01":"삼일절", "2026-03-02":"대체공휴일(삼일절)",
+    "2026-05-05":"어린이날", "2026-05-24":"부처님오신날", "2026-05-25":"대체공휴일(부처님오신날)",
+    "2026-06-06":"현충일", "2026-08-15":"광복절", "2026-08-17":"대체공휴일(광복절)",
+    "2026-09-24":"추석 연휴", "2026-09-25":"추석", "2026-09-26":"추석 연휴",
+    "2026-10-03":"개천절", "2026-10-05":"대체공휴일(개천절)",
+    "2026-10-09":"한글날", "2026-12-25":"크리스마스",
+    // 2027
+    "2027-01-01":"신정",
+    "2027-02-06":"설날 연휴", "2027-02-07":"설날", "2027-02-08":"설날 연휴", "2027-02-09":"대체공휴일(설날)",
+    "2027-03-01":"삼일절", "2027-05-05":"어린이날", "2027-05-13":"부처님오신날",
+    "2027-06-06":"현충일", "2027-08-15":"광복절", "2027-08-16":"대체공휴일(광복절)",
+    "2027-09-14":"추석 연휴", "2027-09-15":"추석", "2027-09-16":"추석 연휴",
+    "2027-10-03":"개천절", "2027-10-04":"대체공휴일(개천절)",
+    "2027-10-09":"한글날", "2027-10-11":"대체공휴일(한글날)",
+    "2027-12-25":"크리스마스", "2027-12-27":"대체공휴일(크리스마스)",
+    // 2028
+    "2028-01-01":"신정",
+    "2028-01-26":"설날 연휴", "2028-01-27":"설날", "2028-01-28":"설날 연휴",
+    "2028-03-01":"삼일절", "2028-05-05":"어린이날·부처님오신날",
+    "2028-06-06":"현충일", "2028-08-15":"광복절",
+    "2028-10-02":"추석 연휴", "2028-10-03":"개천절·추석 연휴", "2028-10-04":"추석 연휴", "2028-10-05":"대체공휴일(추석·개천절)",
+    "2028-10-09":"한글날", "2028-12-25":"크리스마스"
+  };
+
+  var DEFAULT_STUDENTS = ["강서준","고은우","김도윤","김서연","김하윤","문지후","박서윤","박지호","배시우","송예린","신하은","안준혁","오유나","윤태민","이서진","이준서","이지안","임채원","장민서","전다은","정유진","조현우","최민준","한소율"];
+
+  // ---------------- status banner & toasts ----------------
+  // Silent failures are what make a bug feel like "it's just not working" —
+  // so every save/delete now surfaces something the person can actually
+  // see, and the page says plainly when it can't save at all instead of
+  // quietly discarding edits.
+  var toastStack = document.getElementById("toastStack");
+  function showToast(msg, isError){
+    var el = document.createElement("div");
+    el.className = "toast" + (isError ? " is-error" : "");
+    el.textContent = msg;
+    toastStack.appendChild(el);
+    requestAnimationFrame(function(){ el.classList.add("is-visible"); });
+    setTimeout(function(){
+      el.classList.remove("is-visible");
+      setTimeout(function(){ el.remove(); }, 250);
+    }, isError ? 4000 : 2200);
+  }
+  function showStatusBanner(msg){
+    var el = document.getElementById("statusBanner");
+    el.innerHTML = "";
+    var span = document.createElement("span");
+    span.textContent = msg;
+    el.appendChild(span);
+    var retryBtn = document.createElement("button");
+    retryBtn.type = "button";
+    retryBtn.textContent = "새로고침";
+    retryBtn.addEventListener("click", function(){ location.reload(); });
+    el.appendChild(retryBtn);
+    el.hidden = false;
+  }
+  function hideStatusBanner(){
+    document.getElementById("statusBanner").hidden = true;
+  }
+  // Visible even when the settings drawer alone is screenshotted — shows
+  // whether this exact page load actually connected to storage, plus a
+  // build tag so we can tell at a glance whether someone is looking at a
+  // stale cached copy of the page.
+  function setDrawerStatus(ok, msg){
+    var el = document.getElementById("drawerStatus");
+    el.className = "drawer-status " + (ok ? "is-ok" : "is-bad");
+    el.textContent = (ok ? "● " : "● ") + msg + (typeof updState !== "undefined" && updState ? " (v" + updState.running + ")" : "");
+  }
+  // A generic error still needs a human-readable trail: a toast for the
+  // moment it happens, and the SAME text pinned in the settings drawer
+  // status line (which doesn't fade) so it survives into a screenshot.
+  function reportClientError(context, err){
+    var detail = (err && (err.message || err.toString())) || String(err);
+    console.warn(context + " error:", err);
+    showToast(context + " 중 오류: " + detail, true);
+    setDrawerStatus(false, context + " 오류 — " + detail);
+  }
+
+  var DEFAULT_TIMETABLE = {
+    mon:["국어","수학","사회","과학","체육","창체"],
+    tue:["수학","영어","국어","음악","미술",""],
+    wed:["국어","수학","과학","체육","동아리",""],
+    thu:["영어","국어","수학","사회","미술",""],
+    fri:["수학","국어","실과","체육","자율",""]
+  };
+
+  function pad(n){ return String(n).padStart(2,"0"); }
+  function toDateStr(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+  function addDays(base,n){ var d=new Date(base); d.setDate(d.getDate()+n); return d; }
+  function fmtKoreanDate(d){ return d.getFullYear()+"년 "+(d.getMonth()+1)+"월 "+d.getDate()+"일"; }
+  function fmtShort(dateStr){
+    var p = dateStr.split("-");
+    return parseInt(p[1],10)+"/"+parseInt(p[2],10);
+  }
+  function esc(s){
+    return String(s==null?"":s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+
+  var todayObj = new Date();
+  var TODAY_STR = toDateStr(todayObj);
+
+  function seedDefaultEvents(){
+    return [
+      {date:TODAY_STR, category:"notice", title:"현장체험학습 참가 신청서 제출 안내", memo:"이번 주 금요일까지 담임 선생님께 제출해주세요."},
+      {date:TODAY_STR, category:"personal", title:"김서연 학생 치과 검진으로 5교시 조퇴", memo:""},
+      {date:toDateStr(addDays(todayObj,3)), category:"event", title:"학급 독서 골든벨", memo:"도서실에서 진행합니다."}
+    ];
+  }
+  function seedDefaultChecklists(students){
+    var checked1 = {}, checked2 = {};
+    students.forEach(function(name, i){
+      checked1[name] = (i % 4 !== 0);
+      checked2[name] = (i % 3 === 0);
+    });
+    return [
+      {title:"현장체험학습 참가 신청서", category:"form", dueDate:toDateStr(addDays(todayObj,3)), createdAt:Date.now(), checked:checked1, completed:false},
+      {title:"수학 익힘책 8단원", category:"homework", dueDate:"", createdAt:Date.now(), checked:checked2, completed:false}
+    ];
+  }
+
+  var DEFAULT_RULES = [
+    "친구를 배려하고 고운 말을 사용해요",
+    "수업 시간에는 집중해서 참여해요",
+    "내 물건과 교실을 소중히 아껴요",
+    "차례와 약속을 잘 지켜요"
+  ];
+
+  var state = {
+    className: "3학년 2반",
+    fontKey: "batang",
+    fontSizeKey: "normal",
+    students: DEFAULT_STUDENTS.slice(),
+    timetable: JSON.parse(JSON.stringify(DEFAULT_TIMETABLE)),
+    events: seedDefaultEvents().map(function(e,i){ e.id = "local-ev-"+i; return e; }),
+    checklists: seedDefaultChecklists(DEFAULT_STUDENTS).map(function(c,i){ c.id = "local-cl-"+i; return c; }),
+    rules: DEFAULT_RULES.slice(),
+    photos: [],
+    photoIntervalMinutes: 10,
+    // Date-keyed temporary overrides of a single day's timetable, e.g.
+    // {"2026-09-15": ["국어","수학",...]} — completely separate from the
+    // permanent Mon-Fri base template in `timetable` above, which these
+    // never modify. Board just prefers today's entry here (if any) over
+    // the base template; the settings drawer's "학급 · 시간표" tab only
+    // ever reads/writes the base template, never this map.
+    timetableOverrides: {}
+  };
+
+  // Header photo frame (digital picture frame) — pure view state, not
+  // synced anywhere itself (only the photo list + interval setting are).
+  var photoIndex = 0;
+  var lastPhotoIds = [null, null]; // guard against re-triggering the fade on an unrelated re-render
+  var photoTimer = null;
+
+  // Calendar is a pure view-state widget (which month is shown, which day
+  // is selected) — it doesn't need to sync anywhere, it just reads from
+  // state.events. Resets to the current month on every reload, which is
+  // the expected behavior for a wall display.
+  var calState = { year: todayObj.getFullYear(), month: todayObj.getMonth(), selectedDate: TODAY_STR };
+
+  // "오늘의 시간표" inline edit state — pure view state (not synced itself;
+  // only the saved result in state.timetableOverrides is). ttEditRendered
+  // guards against a renderBoard() triggered by some unrelated snapshot
+  // listener (e.g. a notice added on another device) regenerating the
+  // edit-mode <input> DOM mid-edit and wiping out whatever the teacher has
+  // typed so far but not saved yet — once the inputs exist for the current
+  // edit session, re-renders are skipped until the session ends.
+  var ttEditMode = false;
+  var ttEditDraft = null;
+  var ttEditRendered = false;
+
+  var db = null;
+
+  // These three resources (class name, timetable, roster) are stored as a
+  // single whole document that we overwrite on every edit. Two hazards
+  // come with that pattern under a store with no transactions:
+  //  1) a slightly-delayed realtime echo of the PREVIOUS server state can
+  //     arrive after we've already moved local state forward, clobbering
+  //     the local edit if applied blindly.
+  //  2) firing a *second* full-document write before the first one has
+  //     been confirmed lets the network reorder them — an older (smaller)
+  //     payload can then land on the server AFTER a newer one and wipe it
+  //     out, even though we sent them in the right order.
+  // A serialized syncer fixes both: at most one write for a given doc is
+  // ever in flight; any edits that land while a write is outstanding just
+  // mark it "dirty" and get folded into the NEXT write (which always
+  // reads the current, latest `state` at send time — nothing is lost).
+  // `isBusy()` also doubles as the guard for incoming snapshots below.
+  function makeDocSyncer(label, getData, getRef){
+    var isWriting = false, dirty = false;
+    function flush(){
+      isWriting = true; dirty = false;
+      var writePromise;
+      try {
+        writePromise = getRef().set(getData());
+      } catch(syncErr){
+        console.warn(syncErr);
+        showToast(label + " 저장에 실패했어요 (오류). 다시 시도해주세요.", true);
+        isWriting = false;
+        if(dirty) flush();
+        return;
+      }
+      writePromise.then(function(){
+        showToast(label + " 저장됨");
+        done();
+      }, function(e){
+        console.warn(e);
+        showToast(label + " 저장에 실패했어요. 다시 시도해주세요.", true);
+        done();
+      });
+    }
+    function done(){ isWriting = false; if(dirty) flush(); }
+    return {
+      save: function(){ if(isWriting){ dirty = true; } else { flush(); } },
+      isBusy: function(){ return isWriting || dirty; }
+    };
+  }
+  var rosterSyncer = makeDocSyncer("학생 명단", function(){ return {students: state.students}; }, function(){ return db.doc("config/roster"); });
+  var timetableSyncer = makeDocSyncer("시간표", function(){ return state.timetable; }, function(){ return db.doc("config/timetable"); });
+  var classSyncer = makeDocSyncer("학급 이름", function(){ return {className: state.className, fontKey: state.fontKey, fontSizeKey: state.fontSizeKey}; }, function(){ return db.doc("config/class"); });
+  var rulesSyncer = makeDocSyncer("학급 규칙", function(){ return {rules: state.rules}; }, function(){ return db.doc("config/rules"); });
+  var timetableOverridesSyncer = makeDocSyncer("오늘 시간표", function(){ return {overrides: state.timetableOverrides}; }, function(){ return db.doc("config/timetableOverrides"); });
+
+  // Per-document checklist updates are additive merges (each toggle only
+  // touches its own student key), so they don't share the full-overwrite
+  // hazard above — but we still guard the echo while a toggle write for a
+  // given checklist is outstanding, and while a delete is outstanding.
+  var pendingChecklistWrites = {};   // checklistId -> in-flight update count
+  var pendingDeletedEvents = {};     // eventId -> true while delete in flight
+  var pendingDeletedChecklists = {}; // checklistId -> true while delete in flight
+
+  // ---------------- render: header ----------------
+  function renderHeader(){
+    document.getElementById("classNameText").textContent = state.className || "학급 이름을 설정하세요";
+    document.getElementById("dateText").textContent = fmtKoreanDate(new Date());
+    var dow = new Date().getDay();
+    document.getElementById("dayBadge").textContent = DAY_LABELS_KR[dow];
+  }
+  function tickClock(){
+    var now = new Date();
+    document.getElementById("clock").textContent = pad(now.getHours())+":"+pad(now.getMinutes());
+  }
+
+  // ---------------- render: timetable ----------------
+  function renderTimetable(){
+    var el = document.getElementById("timetableBody");
+    var editBtn = document.getElementById("ttEditBtn");
+    var hint = document.getElementById("ttOverrideHint");
+    var actions = document.getElementById("ttEditActions");
+    var dow = new Date().getDay();
+    var wIdx = WEEKDAY_KEYS.indexOf(DAY_KEYS[dow]);
+
+    if(wIdx === -1){
+      // Weekends have no base template to edit or override, so the whole
+      // inline-edit affordance stays hidden — matches the base template's
+      // Mon-Fri-only data model.
+      ttEditMode = false; ttEditRendered = false;
+      editBtn.hidden = true; hint.hidden = true; actions.hidden = true;
+      el.innerHTML = '<div class="empty-state">오늘은 '+DAY_LABELS_KR[dow]+'이에요.<br>즐거운 주말 보내세요! 🍀</div>'.replace(" 🍀","");
+      return;
+    }
+    editBtn.hidden = false;
+
+    if(ttEditMode){
+      // Guard: some unrelated db snapshot (a notice added elsewhere, etc.)
+      // can trigger renderBoard() while the teacher is mid-edit — skip
+      // regenerating the input DOM once it's already up, so their
+      // unsaved keystrokes aren't wiped out.
+      if(ttEditRendered) return;
+      editBtn.classList.add("is-active");
+      hint.hidden = true;
+      actions.hidden = false;
+      var draftHtml = "";
+      ttEditDraft.forEach(function(subj, i){
+        draftHtml += '<div class="timetable-row timetable-row--edit">'
+          + '<span class="timetable-row__num">'+(i+1)+'</span>'
+          + '<input type="text" class="timetable-row__input" data-tt-period="'+i+'" value="'+esc(subj||"")+'" placeholder="비어있음" />'
+          + '</div>';
+      });
+      el.innerHTML = draftHtml;
+      ttEditRendered = true;
+      return;
+    }
+
+    editBtn.classList.remove("is-active");
+    actions.hidden = true;
+    var key = WEEKDAY_KEYS[wIdx];
+    var override = state.timetableOverrides[TODAY_STR];
+    var periods = override || state.timetable[key] || [];
+    hint.hidden = !override;
+    if(!periods.some(function(s){ return s && s.trim(); })){
+      el.innerHTML = '<div class="empty-state">등록된 시간표가 없어요.<br>설정에서 시간표를 등록해보세요.</div>';
+      return;
+    }
+    var html = "";
+    periods.forEach(function(subj, i){
+      var isEmpty = !subj || !subj.trim();
+      html += '<div class="timetable-row">'
+        + '<span class="timetable-row__num">'+(i+1)+'</span>'
+        + '<span class="timetable-row__subject'+(isEmpty?' is-empty':'')+'">'+(isEmpty?'-':esc(subj))+'</span>'
+        + '</div>';
+    });
+    el.innerHTML = html;
+  }
+
+  // ---------------- 오늘의 시간표: inline "today only" edit ----------------
+  function toggleTimetableEdit(){
+    if(ttEditMode){ cancelTimetableEdit(); return; }
+    var dow = new Date().getDay();
+    var wIdx = WEEKDAY_KEYS.indexOf(DAY_KEYS[dow]);
+    if(wIdx === -1) return;
+    var key = WEEKDAY_KEYS[wIdx];
+    var base = state.timetableOverrides[TODAY_STR] || state.timetable[key] || [];
+    ttEditDraft = base.slice();
+    // Always offer at least as many rows as the base template has, even
+    // when today's override (if any) happens to be shorter, so a teacher
+    // can't accidentally lose trailing periods just by opening the editor.
+    var baseLen = (state.timetable[key] || []).length;
+    while(ttEditDraft.length < baseLen) ttEditDraft.push("");
+    ttEditMode = true;
+    ttEditRendered = false;
+    renderTimetable();
+  }
+  function cancelTimetableEdit(){
+    ttEditMode = false;
+    ttEditDraft = null;
+    ttEditRendered = false;
+    renderTimetable();
+  }
+  // "기본으로" inside the edit form itself just refills the draft with the
+  // permanent base template's values (still in edit mode, nothing saved
+  // yet) — a quick way to start over before tweaking a period or two. This
+  // is distinct from the hint bar's quick-reset button below, which
+  // reverts an already-saved override back to the base template outright.
+  function resetTimetableEditDraftToBase(){
+    var dow = new Date().getDay();
+    var wIdx = WEEKDAY_KEYS.indexOf(DAY_KEYS[dow]);
+    if(wIdx === -1) return;
+    var key = WEEKDAY_KEYS[wIdx];
+    ttEditDraft = (state.timetable[key] || []).slice();
+    ttEditRendered = false;
+    renderTimetable();
+  }
+  // Overrides older than this are just clutter (a wall board is always
+  // showing "today"), so trim them on every save instead of letting the
+  // stored document grow forever.
+  function pruneOldTimetableOverrides(){
+    var cutoff = toDateStr(addDays(todayObj, -14));
+    Object.keys(state.timetableOverrides).forEach(function(dateStr){
+      if(dateStr < cutoff) delete state.timetableOverrides[dateStr];
+    });
+  }
+  function saveTimetableOverrideToday(){
+    var inputs = document.querySelectorAll("#timetableBody [data-tt-period]");
+    var draft = [];
+    inputs.forEach(function(inp){
+      draft[parseInt(inp.getAttribute("data-tt-period"), 10)] = inp.value;
+    });
+    state.timetableOverrides[TODAY_STR] = draft;
+    pruneOldTimetableOverrides();
+    ttEditMode = false; ttEditDraft = null; ttEditRendered = false;
+    renderBoard();
+    if(db){
+      timetableOverridesSyncer.save();
+    } else {
+      showToast("저장되지 않았어요 — 이 화면은 자동 저장을 사용할 수 없어요.", true);
+    }
+  }
+  function resetTimetableOverrideToday(){
+    if(!state.timetableOverrides[TODAY_STR]) return;
+    delete state.timetableOverrides[TODAY_STR];
+    ttEditMode = false; ttEditDraft = null; ttEditRendered = false;
+    renderBoard();
+    if(db){
+      timetableOverridesSyncer.save();
+    } else {
+      showToast("저장되지 않았어요 — 이 화면은 자동 저장을 사용할 수 없어요.", true);
+    }
+  }
+
+  // ---------------- render: class rules ----------------
+  function renderRules(){
+    var el = document.getElementById("rulesBody");
+    if(!el) return; // card removed from the board (1.1.0); data is kept
+    if(!state.rules.length){
+      el.innerHTML = '<div class="empty-state">등록된 약속이 없어요.<br>설정에서 추가해보세요.</div>';
+      return;
+    }
+    el.innerHTML = state.rules.map(function(text, i){
+      return '<div class="rule-row">'
+        + '<span class="rule-row__num">'+(i+1)+'</span>'
+        + '<span class="rule-row__text">'+esc(text)+'</span>'
+        + '</div>';
+    }).join("");
+  }
+
+  // ---------------- render: notices ----------------
+  function renderNotices(){
+    var el = document.getElementById("noticesBody");
+    var todays = state.events.filter(function(e){ return e.date === TODAY_STR; });
+    var upcoming = state.events.filter(function(e){ return e.date > TODAY_STR; })
+      .sort(function(a,b){ return a.date < b.date ? -1 : 1; }).slice(0,3);
+
+    var html = "";
+    if(todays.length === 0){
+      html += '<div class="empty-state">오늘 등록된 안내사항이 없어요.</div>';
+    } else {
+      todays.forEach(function(e){
+        var cat = EVENT_CATS[e.category] || EVENT_CATS.notice;
+        html += '<div class="notice-item">'
+          + '<div class="notice-item__top"><span class="badge '+cat.cls+'">'+cat.label+'</span>'
+          + '<span class="notice-item__title">'+esc(e.title)+'</span></div>'
+          + (e.memo ? '<div class="notice-item__memo">'+esc(e.memo)+'</div>' : '')
+          + '</div>';
+      });
+    }
+    if(upcoming.length){
+      html += '<div class="upcoming-block"><div class="upcoming-block__title">다가오는 일정</div>';
+      upcoming.forEach(function(e){
+        html += '<div class="upcoming-item"><span class="upcoming-item__date">'+fmtShort(e.date)+'</span><span>'+esc(e.title)+'</span></div>';
+      });
+      html += '</div>';
+    }
+    el.innerHTML = html;
+  }
+
+  // ---------------- render: calendar ----------------
+  function fmtCalendarDateLabel(dateStr){
+    var p = dateStr.split("-").map(Number);
+    var d = new Date(p[0], p[1]-1, p[2]);
+    return p[1]+"월 "+p[2]+"일 ("+DAY_LABELS_KR[d.getDay()].charAt(0)+")";
+  }
+  function renderCalendar(){
+    document.getElementById("calendarLabel").textContent = calState.year+"년 "+(calState.month+1)+"월";
+
+    var byDate = {};
+    state.events.forEach(function(e){
+      (byDate[e.date] = byDate[e.date] || []).push(e);
+    });
+
+    var firstDow = new Date(calState.year, calState.month, 1).getDay();
+    var daysInMonth = new Date(calState.year, calState.month+1, 0).getDate();
+    var daysInPrevMonth = new Date(calState.year, calState.month, 0).getDate();
+    var cells = [];
+    for(var i=0;i<firstDow;i++){
+      var pd = daysInPrevMonth - firstDow + 1 + i;
+      cells.push({date: toDateStr(new Date(calState.year, calState.month-1, pd)), day: pd, other:true});
+    }
+    for(var d=1; d<=daysInMonth; d++){
+      cells.push({date: toDateStr(new Date(calState.year, calState.month, d)), day: d, other:false});
+    }
+    var n=1;
+    while(cells.length % 7 !== 0){
+      cells.push({date: toDateStr(new Date(calState.year, calState.month+1, n)), day: n, other:true});
+      n++;
+    }
+
+    // Column 0 is always Sunday and column 6 always Saturday, in both the
+    // weekday header row and the cell grid below — see DAY_LABELS_KR's
+    // order and how `cells` is padded to start on a Sunday column.
+    document.getElementById("calendarWeekdays").innerHTML = DAY_LABELS_KR.map(function(l, i){
+      var cls = "calendar-grid__weekday" + ((i === 0 || i === 6) ? " is-holiday" : "");
+      return '<div class="'+cls+'">'+l.charAt(0)+'</div>';
+    }).join("");
+
+    var html = "";
+    cells.forEach(function(c, idx){
+      var dow = idx % 7; // 0=일 ... 6=토, matches the weekday header columns
+      var evs = byDate[c.date] || [];
+      var holidayName = HOLIDAYS[c.date];
+      var cls = "calendar-cell";
+      if(c.other) cls += " is-other";
+      if(c.date === TODAY_STR) cls += " is-today";
+      if(c.date === calState.selectedDate) cls += " is-selected";
+      if(dow === 0 || dow === 6 || holidayName) cls += " is-holiday";
+      var dots = evs.slice(0,4).map(function(e){
+        return '<span class="calendar-dot calendar-dot--'+esc(e.category)+'"></span>';
+      }).join("");
+      html += '<button type="button" class="'+cls+'" data-date="'+c.date+'"'
+        + (holidayName ? ' title="'+esc(holidayName)+'"' : '') + '>'
+        + '<span>'+c.day+'</span>'
+        + '<span class="calendar-cell__dots">'+dots+'</span>'
+        + '</button>';
+    });
+    var gridEl = document.getElementById("calendarGrid");
+    // A month needs either 5 or 6 week-rows depending on where day 1 falls
+    // and how many days the month has — set the row count each render so
+    // both cases fill the card's available height exactly instead of a
+    // fixed assumption clipping (or leaving gaps under) the other case.
+    // minmax(var(--cal-row-min),1fr), not bare 1fr: a bare "1fr" row
+    // track is really minmax(auto,1fr), so its floor is the row's own
+    // content height — with 6 rows that floor alone (~38px each) can be
+    // taller than the card has room for, and the excess silently
+    // vanishes under this grid's overflow:hidden. --cal-row-min is 0px
+    // in the normal (fixed-viewport) layout, so rows divide the real
+    // available height evenly with no clipping; the narrow-screen
+    // breakpoint (where this card's height is content-driven, not fixed)
+    // switches it back to "auto" via CSS so rows there size to their
+    // natural content height instead — see the --cal-row-min rules.
+    gridEl.style.gridTemplateRows = "repeat("+(cells.length/7)+", minmax(var(--cal-row-min),1fr))";
+    gridEl.innerHTML = html;
+    // If the popup is open, keep its content in sync with live event data
+    // (e.g. another device adding an event) without re-opening it.
+    if(!document.getElementById("calPopup").hidden){
+      renderCalPopupBody(calState.selectedDate);
+    }
+  }
+  function renderCalPopupBody(date){
+    var el = document.getElementById("calPopupBody");
+    var evs = state.events.filter(function(e){ return e.date === date; })
+      .sort(function(a,b){ return (a.category>b.category)?1:-1; });
+    var holidayName = HOLIDAYS[date];
+    var holidayHtml = holidayName
+      ? '<div class="notice-item"><div class="notice-item__top"><span class="badge badge-holiday">공휴일</span>'
+        + '<span class="notice-item__title">'+esc(holidayName)+'</span></div></div>'
+      : "";
+    if(!evs.length){
+      el.innerHTML = holidayHtml || '<div class="empty-state" style="padding:6px 2px;">등록된 일정이 없어요.</div>';
+      return;
+    }
+    el.innerHTML = holidayHtml + evs.map(function(e){
+      var cat = EVENT_CATS[e.category] || EVENT_CATS.notice;
+      return '<div class="notice-item">'
+        + '<div class="notice-item__top"><span class="badge '+cat.cls+'">'+cat.label+'</span>'
+        + '<span class="notice-item__title">'+esc(e.title)+'</span></div>'
+        + (e.memo ? '<div class="notice-item__memo">'+esc(e.memo)+'</div>' : '')
+        + '</div>';
+    }).join("");
+  }
+  function openCalPopup(date){
+    calState.selectedDate = date;
+    document.getElementById("calPopupDate").textContent = fmtCalendarDateLabel(date);
+    renderCalPopupBody(date);
+    var overlay = document.getElementById("calPopupOverlay");
+    var popup = document.getElementById("calPopup");
+    overlay.hidden = false; popup.hidden = false;
+    requestAnimationFrame(function(){ overlay.classList.add("is-open"); popup.classList.add("is-open"); });
+    renderCalendar(); // refresh grid so the clicked day shows as selected
+  }
+  function closeCalPopup(){
+    var overlay = document.getElementById("calPopupOverlay");
+    var popup = document.getElementById("calPopup");
+    overlay.classList.remove("is-open"); popup.classList.remove("is-open");
+    setTimeout(function(){ overlay.hidden = true; popup.hidden = true; }, 180);
+  }
+
+  // ---------------- render: sidebar photo frames ----------------
+  // Two frames: photos[photoIndex] and the one after it. Prev/next (and
+  // the rotation timer) move a whole page of PHOTO_SLOTS photos at once.
+  var PHOTO_SLOTS = 2;
+  function renderPhotoFrame(){
+    var navPrev = document.getElementById("photoPrevBtn");
+    var navNext = document.getElementById("photoNextBtn");
+    var total = state.photos.length;
+    var slots = Math.min(PHOTO_SLOTS, Math.max(total, 1));
+    navPrev.hidden = total <= slots; navNext.hidden = total <= slots;
+    if(total && photoIndex >= total) photoIndex = 0;
+
+    document.getElementById("photoEmpty0").hidden = total > 0;
+    document.getElementById("photoFrame1").hidden = total < 2;
+    for(var s = 0; s < PHOTO_SLOTS; s++){
+      var img = document.getElementById("photoImg" + s);
+      if(s >= total){
+        img.classList.remove("is-active");
+        lastPhotoIds[s] = null;
+        continue;
+      }
+      var photo = state.photos[(photoIndex + s) % total];
+      // Only touch the <img> when the photo it should show actually
+      // changed — renderBoard() calls this on every refresh, and resetting
+      // src on an unrelated re-render would restart the fade pointlessly.
+      if(photo.id === lastPhotoIds[s]) continue;
+      lastPhotoIds[s] = photo.id;
+      img.classList.remove("is-active");
+      img.onload = (function(el){ return function(){ el.classList.add("is-active"); }; })(img);
+      img.src = photo.dataUrl;
+    }
+  }
+  function advancePhoto(delta){
+    var total = state.photos.length;
+    if(total <= PHOTO_SLOTS) return;
+    photoIndex = ((photoIndex + delta * PHOTO_SLOTS) % total + total) % total;
+    renderPhotoFrame();
+  }
+  function schedulePhotoRotation(){
+    if(photoTimer){ clearInterval(photoTimer); photoTimer = null; }
+    if(state.photos.length <= PHOTO_SLOTS) return; // all already on screen
+    var minutes = state.photoIntervalMinutes || 10;
+    photoTimer = setInterval(function(){ advancePhoto(1); }, minutes * 60 * 1000);
+  }
+
+  // ---------------- render: checklists (board) ----------------
+  function renderChecklists(){
+    var el = document.getElementById("checklistsBody");
+    // Checklists marked "완료" in settings are done and kept as a record
+    // there, but drop off the live board so the board only ever shows
+    // what's still outstanding.
+    var active = state.checklists.filter(function(cl){ return !cl.completed; });
+    if(!state.checklists.length){
+      el.innerHTML = '<div class="empty-state">진행 중인 체크리스트가 없어요.<br>설정에서 추가해보세요.</div>';
+      return;
+    }
+    if(!active.length){
+      el.innerHTML = '<div class="empty-state">진행 중인 체크리스트를 모두 완료했어요! 🎉</div>';
+      return;
+    }
+    var html = "";
+    active.forEach(function(cl){
+      var total = state.students.length;
+      var doneCount = state.students.reduce(function(acc,name){ return acc + ((cl.checked && cl.checked[name]) ? 1 : 0); }, 0);
+      var pct = total ? Math.round(doneCount/total*100) : 0;
+      var cat = CHECK_CATS[cl.category] || CHECK_CATS.etc;
+      html += '<div class="checklist-card">'
+        + '<div class="checklist-card__head">'
+        +   '<div class="checklist-card__title-row"><span class="badge '+cat.cls+'">'+cat.label+'</span>'
+        +   (cl.dueDate ? '<span class="checklist-card__due">'+fmtShort(cl.dueDate)+'까지</span>' : '')
+        +   '</div>'
+        +   '<div class="checklist-card__title">'+esc(cl.title)+'</div>'
+        +   '<div class="progress-track"><div class="progress-fill" style="width:'+pct+'%"></div></div>'
+        +   '<div class="progress-label">'+doneCount+' / '+total+'명 제출완료</div>'
+        + '</div>'
+        + '<div class="chip-grid">'
+        + state.students.map(function(name){
+            var checked = !!(cl.checked && cl.checked[name]);
+            return '<button type="button" class="chip'+(checked?' is-checked':'')+'" data-cl="'+esc(cl.id)+'" data-student="'+esc(name)+'">'
+              + (checked ? CHECK_SVG : '') + '<span>'+esc(name)+'</span></button>';
+          }).join("")
+        + '</div>'
+        + '</div>';
+    });
+    el.innerHTML = html;
+  }
+
+  function renderBoard(){
+    applyFont();
+    renderHeader();
+    renderTimetable();
+    renderRules();
+    renderCalendar();
+    renderNotices();
+    renderChecklists();
+    renderPhotoFrame();
+    renderLive();
+  }
+
+  // ---------------- settings: class/timetable tab ----------------
+  var ttDraft = null;
+  function renderClassTab(){
+    document.getElementById("classNameInput").value = state.className || "";
+    document.getElementById("fontSelect").value = state.fontKey || "batang";
+    document.getElementById("fontSizeSelect").value = state.fontSizeKey || "normal";
+    ttDraft = JSON.parse(JSON.stringify(state.timetable));
+    var maxLen = 0;
+    WEEKDAY_KEYS.forEach(function(k){ maxLen = Math.max(maxLen, (ttDraft[k]||[]).length); });
+    maxLen = Math.max(maxLen, 6);
+    var grid = document.getElementById("ttGrid");
+    var html = '<div></div>';
+    WEEKDAY_LABELS.forEach(function(l){ html += '<div class="tt-grid__head">'+l+'</div>'; });
+    for(var p=0;p<maxLen;p++){
+      html += '<div class="tt-grid__period">'+(p+1)+'</div>';
+      WEEKDAY_KEYS.forEach(function(k){
+        var val = (ttDraft[k] && ttDraft[k][p]) || "";
+        html += '<input type="text" data-day="'+k+'" data-period="'+p+'" value="'+esc(val)+'" />';
+      });
+    }
+    grid.innerHTML = html;
+    grid.querySelectorAll("input").forEach(function(inp){
+      inp.addEventListener("input", function(){
+        var day = inp.getAttribute("data-day");
+        var period = parseInt(inp.getAttribute("data-period"),10);
+        if(!ttDraft[day]) ttDraft[day] = [];
+        ttDraft[day][period] = inp.value;
+      });
+    });
+  }
+  function saveClassTab(){
+    state.className = document.getElementById("classNameInput").value.trim() || "우리반";
+    state.fontKey = document.getElementById("fontSelect").value || "batang";
+    state.fontSizeKey = document.getElementById("fontSizeSelect").value || "normal";
+    state.timetable = ttDraft;
+    renderBoard();
+    if(db){
+      classSyncer.save();
+      timetableSyncer.save();
+    } else {
+      showToast("저장되지 않았어요 — 이 화면은 자동 저장을 사용할 수 없어요.", true);
+    }
+  }
+
+  // ---------------- settings: roster tab ----------------
+  function renderRosterTab(){
+    document.getElementById("rosterCount").textContent = state.students.length;
+    var list = document.getElementById("rosterChipList");
+    list.innerHTML = state.students.map(function(name){
+      return '<span class="roster-chip">'+esc(name)+'<button type="button" data-remove-student="'+esc(name)+'" aria-label="삭제">✕</button></span>';
+    }).join("");
+  }
+  function saveRoster(){
+    renderBoard();
+    renderRosterTab();
+    renderChecklistsSettingsList();
+    if(db){
+      rosterSyncer.save();
+    } else {
+      showToast("저장되지 않았어요 — 이 화면은 자동 저장을 사용할 수 없어요.", true);
+    }
+  }
+  function addStudent(name){
+    name = (name||"").trim();
+    if(!name) return;
+    if(state.students.indexOf(name) !== -1){
+      showToast('"'+name+'" 님은 이미 명단에 있어요.', true);
+      return;
+    }
+    // Build a NEW array rather than state.students.push(name): state.students
+    // can currently be the array object handed to us by a db snapshot, and
+    // snapshot data is frozen (immutable) — mutating it in place throws
+    // "Cannot add property N, object is not extensible". concat() always
+    // returns a fresh, ordinary, mutable array, so this is safe regardless.
+    state.students = state.students.concat([name]);
+    saveRoster();
+  }
+  function removeStudent(name){
+    state.students = state.students.filter(function(n){ return n !== name; });
+    saveRoster();
+  }
+
+  // ---------------- settings: rules tab ----------------
+  function renderRulesTab(){
+    document.getElementById("ruleCount").textContent = state.rules.length;
+    var list = document.getElementById("rulesSettingsList");
+    if(!state.rules.length){
+      list.innerHTML = '<div class="empty-state">등록된 약속이 없어요.</div>';
+      return;
+    }
+    list.innerHTML = state.rules.map(function(text, i){
+      return '<div class="settings-list-item">'
+        + '<div class="settings-list-item__main">'
+        +   '<span class="settings-list-item__title">'+(i+1)+'. '+esc(text)+'</span>'
+        + '</div>'
+        + '<button type="button" class="icon-btn icon-btn--danger" data-remove-rule="'+i+'" aria-label="삭제">'+TRASH_SVG+'</button>'
+        + '</div>';
+    }).join("");
+  }
+  function saveRules(){
+    renderBoard();
+    renderRulesTab();
+    if(db){
+      rulesSyncer.save();
+    } else {
+      showToast("저장되지 않았어요 — 이 화면은 자동 저장을 사용할 수 없어요.", true);
+    }
+  }
+  function addRule(text){
+    text = (text||"").trim();
+    if(!text) return;
+    state.rules = state.rules.concat([text]);
+    saveRules();
+  }
+  function removeRuleAt(idx){
+    state.rules = state.rules.filter(function(_, i){ return i !== idx; });
+    saveRules();
+  }
+
+  // ---------------- settings: events tab ----------------
+  function renderEventsTab(){
+    var sorted = state.events.slice().sort(function(a,b){ return a.date < b.date ? -1 : 1; });
+    var list = document.getElementById("eventsList");
+    if(!sorted.length){
+      list.innerHTML = '<div class="empty-state">등록된 안내사항·일정이 없어요.</div>';
+      return;
+    }
+    list.innerHTML = sorted.map(function(e){
+      var cat = EVENT_CATS[e.category] || EVENT_CATS.notice;
+      var isPast = e.date < TODAY_STR;
+      return '<div class="settings-list-item'+(isPast?' is-past':'')+'">'
+        + '<div class="settings-list-item__main">'
+        +   '<span class="badge '+cat.cls+'">'+cat.label+'</span>'
+        +   '<span class="settings-list-item__title">'+esc(e.title)+'</span>'
+        +   '<span class="settings-list-item__meta">'+e.date+(e.memo? ' · '+esc(e.memo):'')+'</span>'
+        + '</div>'
+        + '<button type="button" class="icon-btn icon-btn--danger" data-remove-event="'+esc(e.id)+'" aria-label="삭제">'+TRASH_SVG+'</button>'
+        + '</div>';
+    }).join("");
+  }
+  function addEvent(data){
+    if(db){
+      db.collection("events").add(data).then(function(){
+        showToast("안내사항이 저장됐어요");
+      }, function(e){ console.warn(e); showToast("저장에 실패했어요. 다시 시도해주세요.", true); });
+    } else {
+      data.id = "local-ev-"+Date.now();
+      state.events = state.events.concat([data]);
+      renderNotices(); renderCalendar(); renderEventsTab();
+      showToast("저장되지 않았어요 — 이 화면은 자동 저장을 사용할 수 없어요.", true);
+    }
+  }
+  function removeEvent(id){
+    state.events = state.events.filter(function(e){ return e.id !== id; });
+    renderNotices(); renderCalendar(); renderEventsTab();
+    if(db && id.indexOf("local-") !== 0){
+      pendingDeletedEvents[id] = true;
+      db.collection("events").doc(id).delete().then(function(){
+        delete pendingDeletedEvents[id];
+      }, function(e){ delete pendingDeletedEvents[id]; console.warn(e); showToast("삭제에 실패했어요. 다시 시도해주세요.", true); });
+    }
+  }
+
+  // ---------------- settings: checklists tab ----------------
+  function renderChecklistsSettingsList(){
+    var list = document.getElementById("checklistsSettingsList");
+    if(!state.checklists.length){
+      list.innerHTML = '<div class="empty-state">등록된 체크리스트가 없어요.</div>';
+      return;
+    }
+    // Completed checklists sink to the bottom of the list (but stay in
+    // their existing relative order among themselves, same as the still-
+    // active ones do) so a glance at the top of the list shows what's
+    // still outstanding, with finished items out of the way below.
+    var sorted = state.checklists.slice().sort(function(a,b){
+      return (a.completed?1:0) - (b.completed?1:0);
+    });
+    list.innerHTML = sorted.map(function(cl){
+      var cat = CHECK_CATS[cl.category] || CHECK_CATS.etc;
+      var total = state.students.length;
+      var doneCount = state.students.reduce(function(acc,name){ return acc + ((cl.checked && cl.checked[name]) ? 1 : 0); }, 0);
+      var isDone = !!cl.completed;
+      return '<div class="settings-list-item'+(isDone?' is-done':'')+'">'
+        + '<div class="settings-list-item__main">'
+        +   '<span class="badge '+cat.cls+'">'+cat.label+'</span>'
+        +   (isDone ? '<span class="badge badge-done">'+CHECK_SVG+'완료</span>' : '')
+        +   '<span class="settings-list-item__title">'+esc(cl.title)+'</span>'
+        +   '<span class="settings-list-item__meta">'+doneCount+'/'+total+'명 제출'+(cl.dueDate? ' · '+cl.dueDate+'까지':'')+'</span>'
+        + '</div>'
+        + '<div class="settings-list-item__actions">'
+        +   '<button type="button" class="icon-btn icon-btn--complete'+(isDone?' is-active':'')+'" data-toggle-checklist-complete="'+esc(cl.id)+'" aria-label="'+(isDone?'완료 취소':'완료로 표시')+'" title="'+(isDone?'완료 취소':'완료로 표시')+'">'+CHECK_SVG+'</button>'
+        +   '<button type="button" class="icon-btn icon-btn--danger" data-remove-checklist="'+esc(cl.id)+'" aria-label="삭제">'+TRASH_SVG+'</button>'
+        + '</div>'
+        + '</div>';
+    }).join("");
+  }
+  function addChecklist(data){
+    data.checked = {};
+    state.students.forEach(function(name){ data.checked[name] = false; });
+    data.createdAt = Date.now();
+    data.completed = false;
+    if(db){
+      db.collection("checklists").add(data).then(function(){
+        showToast("체크리스트가 저장됐어요");
+      }, function(e){ console.warn(e); showToast("저장에 실패했어요. 다시 시도해주세요.", true); });
+    } else {
+      data.id = "local-cl-"+Date.now();
+      state.checklists = state.checklists.concat([data]);
+      renderChecklists(); renderChecklistsSettingsList();
+      showToast("저장되지 않았어요 — 이 화면은 자동 저장을 사용할 수 없어요.", true);
+    }
+  }
+  function removeChecklist(id){
+    state.checklists = state.checklists.filter(function(c){ return c.id !== id; });
+    renderChecklists(); renderChecklistsSettingsList();
+    if(db && id.indexOf("local-") !== 0){
+      pendingDeletedChecklists[id] = true;
+      db.collection("checklists").doc(id).delete().then(function(){
+        delete pendingDeletedChecklists[id];
+      }, function(e){ delete pendingDeletedChecklists[id]; console.warn(e); showToast("삭제에 실패했어요. 다시 시도해주세요.", true); });
+    }
+  }
+
+  function toggleChecklistComplete(id){
+    var cl = state.checklists.find(function(c){ return c.id === id; });
+    if(!cl) return;
+    var newVal = !cl.completed;
+    cl.completed = newVal;
+    renderChecklists();
+    renderChecklistsSettingsList();
+    if(!db){
+      showToast("저장되지 않았어요 — 이 화면은 자동 저장을 사용할 수 없어요.", true);
+      return;
+    }
+    if(id.indexOf("local-") !== 0){
+      pendingChecklistWrites[id] = (pendingChecklistWrites[id] || 0) + 1;
+      db.collection("checklists").doc(id).update({completed:newVal}).then(function(){
+        pendingChecklistWrites[id]--;
+        if(pendingChecklistWrites[id] <= 0) delete pendingChecklistWrites[id];
+      }, function(e){
+        pendingChecklistWrites[id]--;
+        if(pendingChecklistWrites[id] <= 0) delete pendingChecklistWrites[id];
+        console.warn(e);
+        showToast("저장에 실패했어요. 다시 시도해주세요.", true);
+      });
+    }
+  }
+
+  function toggleCheck(clId, student){
+    var cl = state.checklists.find(function(c){ return c.id === clId; });
+    if(!cl) return;
+    var newVal = !(cl.checked && cl.checked[student]);
+    cl.checked = Object.assign({}, cl.checked, [student].reduce(function(o,k){ o[k]=newVal; return o; },{}));
+    renderChecklists();
+    if(!db){
+      showToast("저장되지 않았어요 — 이 화면은 자동 저장을 사용할 수 없어요.", true);
+      return;
+    }
+    if(clId.indexOf("local-") !== 0){
+      var patch = {checked:{}};
+      patch.checked[student] = newVal;
+      pendingChecklistWrites[clId] = (pendingChecklistWrites[clId] || 0) + 1;
+      db.collection("checklists").doc(clId).update(patch).then(function(){
+        pendingChecklistWrites[clId]--;
+        if(pendingChecklistWrites[clId] <= 0) delete pendingChecklistWrites[clId];
+      }, function(e){
+        pendingChecklistWrites[clId]--;
+        if(pendingChecklistWrites[clId] <= 0) delete pendingChecklistWrites[clId];
+        console.warn(e);
+        showToast("체크 저장에 실패했어요. 다시 시도해주세요.", true);
+      });
+    }
+  }
+
+  // ---------------- settings: photos tab ----------------
+  function renderPhotoThumbGrid(){
+    document.getElementById("photoCount").textContent = state.photos.length;
+    var grid = document.getElementById("photoThumbGrid");
+    if(!state.photos.length){
+      grid.innerHTML = '<div class="empty-state">등록된 사진이 없어요.</div>';
+      return;
+    }
+    grid.innerHTML = state.photos.map(function(p){
+      return '<div class="photo-thumb"><img src="'+p.dataUrl+'" alt="" />'
+        + '<button type="button" data-remove-photo="'+esc(p.id)+'" aria-label="삭제">✕</button></div>';
+    }).join("");
+  }
+  function savePhoto(data){
+    if(db){
+      return db.collection("photos").add({dataUrl:data.dataUrl, name:data.name, uploadedAt:Date.now()}).then(function(){
+        showToast('"'+data.name+'" 추가됨');
+      }, function(e){
+        console.warn(e);
+        var msg = (e && e.code === "quota_exceeded")
+          ? "사진 저장 공간이 가득 찼어요. 오래된 사진을 지우고 다시 시도해주세요."
+          : "사진 저장에 실패했어요. 다시 시도해주세요.";
+        showToast(msg, true);
+      });
+    }
+    data.id = "local-photo-"+Date.now()+"-"+Math.random().toString(36).slice(2);
+    state.photos = state.photos.concat([data]);
+    renderPhotoFrame(); renderPhotoThumbGrid(); schedulePhotoRotation();
+    showToast("저장되지 않았어요 — 이 화면은 자동 저장을 사용할 수 없어요.", true);
+    return Promise.resolve();
+  }
+  function removePhoto(id){
+    state.photos = state.photos.filter(function(p){ return p.id !== id; });
+    if(photoIndex >= state.photos.length) photoIndex = 0;
+    renderPhotoFrame(); renderPhotoThumbGrid(); schedulePhotoRotation();
+    if(db && id.indexOf("local-") !== 0){
+      db.collection("photos").doc(id).delete().catch(function(e){
+        console.warn(e); showToast("삭제에 실패했어요. 다시 시도해주세요.", true);
+      });
+    }
+  }
+  function readFileAsImage(file){
+    return new Promise(function(resolve, reject){
+      var reader = new FileReader();
+      reader.onload = function(){
+        var img = new Image();
+        img.onload = function(){ resolve(img); };
+        img.onerror = function(){ reject(new Error("이미지를 읽을 수 없어요")); };
+        img.src = reader.result;
+      };
+      reader.onerror = function(){ reject(new Error("파일을 읽을 수 없어요")); };
+      reader.readAsDataURL(file);
+    });
+  }
+  // db documents cap at 256 KiB total, and base64 inflates raw bytes by
+  // ~4/3 — so encode at a modest size, then back off quality (and, if
+  // that's not enough, dimensions too) until the encoded photo comfortably
+  // fits one document on its own.
+  function compressImageToDataUrl(img, maxDim, byteBudget){
+    var scale = Math.min(1, maxDim / Math.max(img.naturalWidth || maxDim, img.naturalHeight || maxDim));
+    var w = Math.max(1, Math.round((img.naturalWidth || maxDim) * scale));
+    var h = Math.max(1, Math.round((img.naturalHeight || maxDim) * scale));
+    var canvas = document.createElement("canvas");
+    var ctx = canvas.getContext("2d");
+    var quality = 0.72;
+    var dataUrl;
+    var guard = 0;
+    do {
+      canvas.width = w; canvas.height = h;
+      ctx.drawImage(img, 0, 0, w, h);
+      dataUrl = canvas.toDataURL("image/jpeg", quality);
+      if(dataUrl.length * 0.75 <= byteBudget) break;
+      if(quality > 0.35){ quality -= 0.12; }
+      else { w = Math.round(w*0.85); h = Math.round(h*0.85); }
+      guard++;
+    } while(guard < 10);
+    return dataUrl;
+  }
+  function processAndAddPhoto(file){
+    return readFileAsImage(file).then(function(img){
+      var dataUrl = compressImageToDataUrl(img, 1000, 190*1024);
+      return savePhoto({dataUrl:dataUrl, name:file.name || "사진"});
+    }).catch(function(err){
+      console.warn(err);
+      showToast((file.name||"사진")+" 처리 중 오류가 발생했어요.", true);
+    });
+  }
+
+  // ---------------- drawer / tabs wiring ----------------
+  var overlay = document.getElementById("overlay");
+  var drawer = document.getElementById("drawer");
+  function openDrawer(){
+    overlay.hidden = false; drawer.hidden = false;
+    requestAnimationFrame(function(){ overlay.classList.add("is-open"); drawer.classList.add("is-open"); });
+    renderClassTab(); renderRosterTab(); renderRulesTab(); renderEventsTab(); renderChecklistsSettingsList();
+    renderPhotoThumbGrid();
+    renderLiveTab();
+    document.getElementById("photoIntervalSelect").value = String(state.photoIntervalMinutes || 10);
+    var today = document.getElementById("evDate");
+    if(!today.value) today.value = TODAY_STR;
+  }
+  function closeDrawer(){
+    overlay.classList.remove("is-open"); drawer.classList.remove("is-open");
+    setTimeout(function(){ overlay.hidden = true; drawer.hidden = true; }, 220);
+  }
+  document.getElementById("settingsBtn").addEventListener("click", openDrawer);
+  document.getElementById("classNameBtn").addEventListener("click", openDrawer);
+  document.getElementById("closeDrawerBtn").addEventListener("click", closeDrawer);
+  overlay.addEventListener("click", closeDrawer);
+
+  document.querySelectorAll(".tab-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll(".tab-btn").forEach(function(b){ b.classList.remove("is-active"); });
+      document.querySelectorAll(".tab-panel").forEach(function(p){ p.classList.remove("is-active"); });
+      btn.classList.add("is-active");
+      document.querySelector('.tab-panel[data-panel="'+btn.getAttribute("data-tab")+'"]').classList.add("is-active");
+    });
+  });
+
+  document.getElementById("saveClassBtn").addEventListener("click", saveClassTab);
+  document.getElementById("rosterAddBtn").addEventListener("click", function(){
+    var inp = document.getElementById("rosterAddInput");
+    var nameToAdd = inp.value;
+    try {
+      addStudent(nameToAdd);
+    } catch(err){
+      reportClientError("추가", err);
+    }
+    inp.value = ""; inp.focus();
+  });
+  document.getElementById("rosterAddInput").addEventListener("keydown", function(e){
+    if(e.key === "Enter"){ e.preventDefault(); document.getElementById("rosterAddBtn").click(); }
+  });
+  document.getElementById("rosterChipList").addEventListener("click", function(e){
+    var btn = e.target.closest("[data-remove-student]");
+    if(btn) removeStudent(btn.getAttribute("data-remove-student"));
+  });
+
+  document.getElementById("ruleAddBtn").addEventListener("click", function(){
+    var inp = document.getElementById("ruleAddInput");
+    var textToAdd = inp.value;
+    try {
+      addRule(textToAdd);
+    } catch(err){
+      reportClientError("추가", err);
+    }
+    inp.value = ""; inp.focus();
+  });
+  document.getElementById("ruleAddInput").addEventListener("keydown", function(e){
+    if(e.key === "Enter"){ e.preventDefault(); document.getElementById("ruleAddBtn").click(); }
+  });
+  document.getElementById("rulesSettingsList").addEventListener("click", function(e){
+    var btn = e.target.closest("[data-remove-rule]");
+    if(btn) removeRuleAt(parseInt(btn.getAttribute("data-remove-rule"), 10));
+  });
+
+  document.getElementById("evAddBtn").addEventListener("click", function(){
+    var date = document.getElementById("evDate").value || TODAY_STR;
+    var category = document.getElementById("evCat").value;
+    var title = document.getElementById("evTitle").value.trim();
+    var memo = document.getElementById("evMemo").value.trim();
+    if(!title) return;
+    addEvent({date:date, category:category, title:title, memo:memo});
+    document.getElementById("evTitle").value = "";
+    document.getElementById("evMemo").value = "";
+  });
+  document.getElementById("eventsList").addEventListener("click", function(e){
+    var btn = e.target.closest("[data-remove-event]");
+    if(btn) removeEvent(btn.getAttribute("data-remove-event"));
+  });
+
+  document.getElementById("clAddBtn").addEventListener("click", function(){
+    var title = document.getElementById("clTitle").value.trim();
+    var category = document.getElementById("clCat").value;
+    var dueDate = document.getElementById("clDue").value;
+    if(!title) return;
+    addChecklist({title:title, category:category, dueDate:dueDate});
+    document.getElementById("clTitle").value = "";
+    document.getElementById("clDue").value = "";
+  });
+  document.getElementById("checklistsSettingsList").addEventListener("click", function(e){
+    var removeBtn = e.target.closest("[data-remove-checklist]");
+    if(removeBtn){ removeChecklist(removeBtn.getAttribute("data-remove-checklist")); return; }
+    var completeBtn = e.target.closest("[data-toggle-checklist-complete]");
+    if(completeBtn) toggleChecklistComplete(completeBtn.getAttribute("data-toggle-checklist-complete"));
+  });
+
+  document.getElementById("checklistsBody").addEventListener("click", function(e){
+    var chip = e.target.closest(".chip");
+    if(chip) toggleCheck(chip.getAttribute("data-cl"), chip.getAttribute("data-student"));
+  });
+
+  document.getElementById("photoUploadInput").addEventListener("change", function(e){
+    var files = Array.prototype.slice.call(e.target.files || []);
+    if(!files.length) return;
+    var chain = Promise.resolve();
+    files.forEach(function(file){
+      chain = chain.then(function(){ return processAndAddPhoto(file); });
+    });
+    chain.then(function(){ e.target.value = ""; });
+  });
+  document.getElementById("photoThumbGrid").addEventListener("click", function(e){
+    var btn = e.target.closest("[data-remove-photo]");
+    if(btn) removePhoto(btn.getAttribute("data-remove-photo"));
+  });
+  document.getElementById("photoIntervalSelect").addEventListener("change", function(){
+    state.photoIntervalMinutes = parseInt(this.value, 10) || 10;
+    schedulePhotoRotation();
+    if(db){
+      db.doc("config/photos").set({intervalMinutes: state.photoIntervalMinutes}).then(function(){
+        showToast("전환 간격이 저장됐어요");
+      }, function(e){ console.warn(e); showToast("저장에 실패했어요. 다시 시도해주세요.", true); });
+    } else {
+      showToast("저장되지 않았어요 — 이 화면은 자동 저장을 사용할 수 없어요.", true);
+    }
+  });
+  document.getElementById("photoPrevBtn").addEventListener("click", function(){
+    advancePhoto(-1);
+    schedulePhotoRotation();
+  });
+  document.getElementById("photoNextBtn").addEventListener("click", function(){
+    advancePhoto(1);
+    schedulePhotoRotation();
+  });
+
+  document.getElementById("calPrevBtn").addEventListener("click", function(){
+    calState.month--;
+    if(calState.month < 0){ calState.month = 11; calState.year--; }
+    renderCalendar();
+  });
+  document.getElementById("calNextBtn").addEventListener("click", function(){
+    calState.month++;
+    if(calState.month > 11){ calState.month = 0; calState.year++; }
+    renderCalendar();
+  });
+  document.getElementById("calTodayBtn").addEventListener("click", function(){
+    calState.year = todayObj.getFullYear();
+    calState.month = todayObj.getMonth();
+    calState.selectedDate = TODAY_STR;
+    renderCalendar();
+  });
+  document.getElementById("calendarGrid").addEventListener("click", function(e){
+    var cell = e.target.closest(".calendar-cell");
+    if(!cell) return;
+    var date = cell.getAttribute("data-date");
+    var p = date.split("-").map(Number);
+    if(p[0] !== calState.year || p[1]-1 !== calState.month){
+      calState.year = p[0]; calState.month = p[1]-1;
+    }
+    openCalPopup(date);
+  });
+  document.getElementById("calPopupCloseBtn").addEventListener("click", closeCalPopup);
+  document.getElementById("calPopupOverlay").addEventListener("click", closeCalPopup);
+
+  document.getElementById("ttEditBtn").addEventListener("click", toggleTimetableEdit);
+  document.getElementById("ttSaveBtn").addEventListener("click", saveTimetableOverrideToday);
+  document.getElementById("ttCancelBtn").addEventListener("click", cancelTimetableEdit);
+  document.getElementById("ttResetBtn").addEventListener("click", resetTimetableEditDraftToBase);
+  document.getElementById("ttQuickResetBtn").addEventListener("click", resetTimetableOverrideToday);
+  // Enter-to-save while typing in any period field, same convenience the
+  // roster/rules quick-add inputs offer elsewhere on the board.
+  document.getElementById("timetableBody").addEventListener("keydown", function(e){
+    if(e.key === "Enter" && e.target.matches("[data-tt-period]")){
+      e.preventDefault();
+      saveTimetableOverrideToday();
+    }
+  });
+
+  // ---------------- weather · meal · 전북AI 한마디 ----------------
+  // Only the standalone desktop build has window.boardNet (preload-board.js);
+  // anywhere else these widgets simply stay hidden.
+  var hasNet = !!(window.boardNet && window.boardNet.weather);
+
+  // County offices of 전북특별자치도's 14 시·군 — close enough for a
+  // city-level forecast. Schools elsewhere are located by place search.
+  var JB_REGIONS = [
+    {key:"jeonju",   name:"전주시", lat:35.8242, lon:127.1480},
+    {key:"gunsan",   name:"군산시", lat:35.9677, lon:126.7366},
+    {key:"iksan",    name:"익산시", lat:35.9483, lon:126.9576},
+    {key:"jeongeup", name:"정읍시", lat:35.5699, lon:126.8559},
+    {key:"namwon",   name:"남원시", lat:35.4164, lon:127.3904},
+    {key:"gimje",    name:"김제시", lat:35.8036, lon:126.8809},
+    {key:"wanju",    name:"완주군", lat:35.9047, lon:127.1622},
+    {key:"jinan",    name:"진안군", lat:35.7917, lon:127.4249},
+    {key:"muju",     name:"무주군", lat:36.0068, lon:127.6608},
+    {key:"jangsu",   name:"장수군", lat:35.6474, lon:127.5212},
+    {key:"imsil",    name:"임실군", lat:35.6178, lon:127.2890},
+    {key:"sunchang", name:"순창군", lat:35.3744, lon:127.1374},
+    {key:"gochang",  name:"고창군", lat:35.4358, lon:126.7020},
+    {key:"buan",     name:"부안군", lat:35.7318, lon:126.7333}
+  ];
+  function findJbRegion(key){ return JB_REGIONS.find(function(r){ return r.key === key; }) || null; }
+
+  var DEFAULT_LIVE = {
+    schoolName:"", schoolCode:"", atptCode:"", schoolAddr:"",
+    regionKey:"", regionName:"", lat:null, lon:null,
+    showWeather:true, showMeal:true, showAllergy:false,
+    neisKey:"", aiEnabled:false, aiModel:""
+  };
+  var live = Object.assign({}, DEFAULT_LIVE);
+  // Last fetched results — also saved to config/liveCache so the board
+  // still shows today's meal and the latest weather if the classroom
+  // computer boots without internet for a while.
+  var liveData = {weather:null, weatherKey:"", weatherErr:"", meal:null, mealKey:"", mealErr:"", aiLine:null, aiErr:""};
+  var liveLoaded = false;
+  var aiBusy = false, aiAutoTries = 0;
+  var aiModelList = [];
+  var liveDraft = null;
+
+  var liveSyncer = makeDocSyncer("날씨 · 급식 설정", function(){ return live; }, function(){ return db.doc("config/live"); });
+
+  function weatherKeyOf(l){ return l.lat == null ? "" : Number(l.lat).toFixed(3)+","+Number(l.lon).toFixed(3); }
+  function mealKeyOf(l){ return l.schoolCode ? l.atptCode+"/"+l.schoolCode+"/"+TODAY_STR : ""; }
+
+  var cacheTimer = null;
+  function saveLiveCache(){
+    if(!db) return;
+    clearTimeout(cacheTimer);
+    cacheTimer = setTimeout(function(){
+      db.doc("config/liveCache").set({
+        weather: liveData.weather, weatherKey: liveData.weatherKey,
+        meal: liveData.meal, mealKey: liveData.mealKey,
+        aiLine: liveData.aiLine
+      }).catch(function(e){ console.warn(e); });
+    }, 300);
+  }
+  function applyLiveCache(data){
+    if(!data) return;
+    // Weather older than 12 hours is worse than nothing on a wall display.
+    if(data.weather && data.weather.at && Date.now() - data.weather.at < 12*3600*1000){
+      liveData.weather = data.weather; liveData.weatherKey = data.weatherKey || "";
+    }
+    if(data.meal && data.mealKey && data.mealKey.slice(-10) === TODAY_STR){
+      liveData.meal = data.meal; liveData.mealKey = data.mealKey;
+    }
+    if(data.aiLine && data.aiLine.date === TODAY_STR){ liveData.aiLine = data.aiLine; }
+  }
+
+  // ---- formatting helpers ----
+  var WMO = {
+    0:["맑음","☀️","🌙"], 1:["대체로 맑음","🌤️","🌙"], 2:["구름 조금","⛅","☁️"], 3:["흐림","☁️","☁️"],
+    45:["안개","🌫️"], 48:["안개","🌫️"],
+    51:["약한 이슬비","🌦️"], 53:["이슬비","🌦️"], 55:["강한 이슬비","🌧️"], 56:["어는 이슬비","🌧️"], 57:["어는 이슬비","🌧️"],
+    61:["약한 비","🌦️"], 63:["비","🌧️"], 65:["강한 비","🌧️"], 66:["어는 비","🌧️"], 67:["어는 비","🌧️"],
+    71:["약한 눈","🌨️"], 73:["눈","🌨️"], 75:["많은 눈","❄️"], 77:["싸락눈","🌨️"],
+    80:["소나기","🌦️"], 81:["소나기","🌧️"], 82:["강한 소나기","🌧️"], 85:["눈 소나기","🌨️"], 86:["강한 눈 소나기","❄️"],
+    95:["뇌우","⛈️"], 96:["우박 동반 뇌우","⛈️"], 99:["우박 동반 뇌우","⛈️"]
+  };
+  function wmoInfo(code, isDay){
+    var w = WMO[code];
+    if(!w) return {label:"날씨 정보", icon:"🌡️"};
+    return {label:w[0], icon:(isDay === 0 && w[2]) ? w[2] : w[1]};
+  }
+  function fmtTemp(t){ return (t == null || isNaN(t)) ? "–" : Math.round(t) + "°"; }
+  // 환경부 기준 (PM10: 30/80/150, PM2.5: 15/35/75) — the worse of the two wins.
+  function pmGrade(pm10, pm25){
+    function g10(v){ return v <= 30 ? 0 : v <= 80 ? 1 : v <= 150 ? 2 : 3; }
+    function g25(v){ return v <= 15 ? 0 : v <= 35 ? 1 : v <= 75 ? 2 : 3; }
+    var g = Math.max(pm10 != null ? g10(pm10) : -1, pm25 != null ? g25(pm25) : -1);
+    if(g < 0) return null;
+    return [
+      {lvl:0, label:"좋음",     face:"😊", tip:"바깥 놀이하기 좋아요"},
+      {lvl:1, label:"보통",     face:"🙂", tip:"바깥 활동 괜찮아요"},
+      {lvl:2, label:"나쁨",     face:"😷", tip:"마스크 쓰고 바깥 활동 줄여요"},
+      {lvl:3, label:"매우 나쁨", face:"🤢", tip:"오늘은 교실에서 놀아요"}
+    ][g];
+  }
+  // NEIS dish strings look like "한우갈비탕 (1.16)<br/>깍두기/배추김치 (9)".
+  function parseDishes(raw){
+    return String(raw || "").split(/<br\s*\/?>/i).map(function(s){
+      s = s.replace(/<[^>]*>/g, "").trim();
+      if(!s) return null;
+      var m = s.match(/^(.*?)\s*\(([\d.\s]+)\)\s*$/) || s.match(/^(.*?)\s+(\d+(?:\.\d+)+\.?)$/);
+      var name = (m ? m[1] : s).replace(/[*#]+/g, "").replace(/\s{2,}/g, " ").trim();
+      var allergy = m ? m[2].replace(/\s/g, "").replace(/\.$/, "") : "";
+      return name ? {name:name, allergy:allergy} : null;
+    }).filter(Boolean);
+  }
+  // A food icon per dish, guessed from its name. Order matters: 배추김치
+  // must hit 김치 before 배(fruit), 갈비탕 must hit 탕 before 갈비(meat).
+  var DISH_KINDS = [
+    [/김치|깍두기|석박지|겉절이|총각|섞박지|피클|단무지/, "🥬"],
+    [/우유|요구르트|요거트|요플레|주스|쥬스|음료|식혜|스무디|에이드|라떼/, "🥛", "dessert"],
+    [/볶음밥|덮밥|비빔밥|카레|하이라이스|오므라이스|김밥|주먹밥|유부초밥|필라프/, "🍛", "main"],
+    [/밥$|밥\s|쌀밥|잡곡|현미/, "🍚", "main"],
+    [/국수|우동|라면|짜장|짬뽕|스파게티|파스타|쫄면|냉면|면$|칼국수|수제비/, "🍜", "main"],
+    [/국$|국\s|탕$|탕\s|찌개|전골|스프|수프|국밥/, "🍲", "main"],
+    [/과일|사과|귤|딸기|포도|바나나|수박|멜론|오렌지|파인애플|키위|복숭아|자두|블루베리|망고|체리|한라봉|천혜향|참외|배$|감$/, "🍎", "dessert"],
+    [/케이크|쿠키|머핀|와플|도넛|빵|브라우니|마카롱|타르트|파이|푸딩|젤리|아이스크림|샤베트/, "🍰", "dessert"],
+    [/떡/, "🍡", "dessert"],
+    [/만두/, "🥟"],
+    [/새우|튀김|까스|가스|커틀릿/, "🍤"],
+    [/닭|치킨|너겟/, "🍗"],
+    [/고등어|갈치|삼치|코다리|조기|명태|동태|연어|참치|생선|꽁치|가자미|임연수|어묵|멸치/, "🐟"],
+    [/오징어|낙지|쭈꾸미|주꾸미|문어/, "🦑"],
+    [/계란|달걀|메추리알|에그|오믈렛/, "🥚"],
+    [/고기|불고기|갈비|제육|돼지|소고기|쇠고기|돈육|우육|햄|소시지|베이컨|함박|스테이크|미트볼|떡갈비|수육|보쌈/, "🍖"],
+    [/두부|순두부|콩/, "🫘"],
+    [/샐러드|나물|무침|쌈|채소|야채|브로콜리|시금치|숙주/, "🥗"],
+    [/감자|고구마|옥수수/, "🥔"]
+  ];
+  function dishKind(name){
+    for(var i = 0; i < DISH_KINDS.length; i++){
+      if(DISH_KINDS[i][0].test(name)) return {ico:DISH_KINDS[i][1], cls:DISH_KINDS[i][2] || ""};
+    }
+    return {ico:"🍽️", cls:""};
+  }
+  function todaysMealRows(){
+    if(!liveData.meal || liveData.mealKey !== mealKeyOf(live)) return null;
+    var lunch = liveData.meal.filter(function(r){ return r.typeCode === "2"; });
+    return lunch.length ? lunch : liveData.meal;
+  }
+  function fmtHM(ms){ var d = new Date(ms); return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+  var OPEN_LIVE_BTN = '<button type="button" data-open-live>설정 → 날씨 · 급식</button>';
+
+  // ---- board rendering ----
+  function renderWeather(){
+    var box = document.getElementById("weatherBox");
+    if(!hasNet || !live.showWeather){ box.hidden = true; box.innerHTML = ""; return; }
+    box.hidden = false;
+    var html = "";
+    var w = liveData.weatherKey === weatherKeyOf(live) ? liveData.weather : null;
+    if(live.lat == null){
+      html = '<div class="wx-empty">날씨를 띄우려면 '+OPEN_LIVE_BTN+'에서<br>학교나 지역을 골라주세요.</div>';
+    } else if(!w){
+      html = '<div class="wx-empty">' + (liveData.weatherErr ? '날씨를 받아오지 못했어요<br>' + esc(liveData.weatherErr) : '날씨를 불러오는 중…') + '</div>';
+    } else {
+      var info = wmoInfo(w.code, w.isDay);
+      html += '<div class="wx-main"><span class="wx-icon" aria-hidden="true">' + info.icon + '</span>' +
+        '<span class="wx-temp">' + fmtTemp(w.temp) + '</span>' +
+        '<div class="wx-detail"><span class="wx-desc">' + esc(live.regionName || "") + ' · ' + esc(info.label) + '</span>' +
+        '<span class="wx-sub">최고 <b class="is-max">' + fmtTemp(w.max) + '</b> / 최저 <b class="is-min">' + fmtTemp(w.min) + '</b>' +
+        (w.feels != null ? ' · 체감 ' + fmtTemp(w.feels) : '') + '</span></div></div>';
+      var chips = "";
+      if(w.rainProb != null) chips += '<span class="wx-chip' + (w.rainProb >= 40 ? ' rain' : '') + '">' + (w.rainProb >= 40 ? '☂ ' : '') + '강수확률 ' + Math.round(w.rainProb) + '%</span>';
+      if(Date.now() - w.at > 90*60000) chips += '<span class="wx-chip">' + fmtHM(w.at) + ' 기준</span>';
+      if(chips) html = html.replace(/<\/span><\/div><\/div>$/, '</span><div class="wx-chips">' + chips + '</div></div></div>');
+      var extra = '';
+      var pm = pmGrade(w.pm10, w.pm25);
+      if(pm){
+        var gauge = '';
+        for(var gi = 0; gi < 4; gi++) gauge += '<i' + (gi === pm.lvl ? ' class="is-on"' : '') + '></i>';
+        var nums = [];
+        if(w.pm10 != null) nums.push("미세먼지(PM10) " + Math.round(w.pm10) + "㎍/㎥");
+        if(w.pm25 != null) nums.push("초미세먼지(PM2.5) " + Math.round(w.pm25) + "㎍/㎥");
+        extra += '<div class="dust dust--' + pm.lvl + '" title="' + esc(nums.join(" · ")) + '">' +
+          '<span class="dust__face" aria-hidden="true">' + pm.face + '</span>' +
+          '<div class="dust__body"><span class="dust__title">미세먼지<b>' + pm.label + '</b></span>' +
+          '<div class="dust__gauge" aria-hidden="true">' + gauge + '</div>' +
+          '<span class="dust__tip">' + pm.tip + '</span></div></div>';
+      }
+      if(extra) html = html.replace(/<\/div><\/div>$/, '</div>' + extra + '</div>');
+    }
+    var line = liveData.aiLine;
+    if(live.aiEnabled && line && line.date === TODAY_STR && line.text){
+      html += '<div class="ai-line" title="전북AI가 오늘 날씨와 급식을 보고 만든 한마디예요"><span class="ai-line__tag">한마디</span><span class="ai-line__text">' + esc(line.text) + '</span></div>';
+    }
+    box.innerHTML = html;
+  }
+
+  function renderMeal(){
+    var card = document.getElementById("mealCard");
+    var mealOn = hasNet && live.showMeal;
+    document.querySelector(".board-main").classList.toggle("no-meal", !mealOn);
+    if(!mealOn){ card.hidden = true; return; }
+    card.hidden = false;
+    var meta = document.getElementById("mealMeta"), body = document.getElementById("mealBody");
+    meta.textContent = "";
+    if(!live.schoolCode){
+      body.innerHTML = '<div class="meal-empty">' + OPEN_LIVE_BTN + '에서 우리 학교를 골라주세요.</div>';
+      return;
+    }
+    var rows = todaysMealRows();
+    if(!rows){
+      body.innerHTML = '<div class="meal-empty">' + (liveData.mealErr ? '급식을 받아오지 못했어요<br>' + esc(liveData.mealErr) : '급식을 불러오는 중…') + '</div>';
+      return;
+    }
+    if(!rows.length){
+      body.innerHTML = '<div class="meal-empty"><span class="meal-empty__ico" aria-hidden="true">🍽️</span>오늘은 급식이 없어요.</div>';
+      return;
+    }
+    var cal = (rows[0].cal || "").replace(/\s*kcal/i, "").trim();
+    if(cal) meta.textContent = Math.round(parseFloat(cal)) + " kcal";
+    var html = '<ul class="meal-list">';
+    rows.forEach(function(r){
+      if(rows.length > 1) html += '<li class="meal-list__type">' + esc(r.type) + '</li>';
+      parseDishes(r.dishes).forEach(function(d){
+        var kind = dishKind(d.name);
+        html += '<li class="meal-dish' + (kind.cls ? ' meal-dish--' + kind.cls : '') + '">' +
+          '<span class="meal-dish__ico" aria-hidden="true">' + kind.ico + '</span>' +
+          '<span class="meal-dish__name" title="' + esc(d.name) + '">' + esc(d.name) + '</span>' +
+          (live.showAllergy && d.allergy ? '<span class="meal-dish__allergy">' + esc(d.allergy) + '</span>' : '') + '</li>';
+      });
+    });
+    body.innerHTML = html + '</ul>';
+  }
+
+  function renderLive(){ renderWeather(); renderMeal(); }
+
+  // ---- fetching ----
+  function refreshWeather(){
+    if(!hasNet || live.lat == null){ renderWeather(); return Promise.resolve(); }
+    var key = weatherKeyOf(live);
+    return window.boardNet.weather({lat:live.lat, lon:live.lon}).then(function(r){
+      if(weatherKeyOf(live) !== key) return; // location changed meanwhile
+      if(r.ok){ liveData.weather = r.data; liveData.weatherKey = key; liveData.weatherErr = ""; saveLiveCache(); }
+      else { liveData.weatherErr = r.error; }
+      renderWeather();
+    });
+  }
+
+  var mealRetryTimer = null;
+  function refreshMeal(force){
+    if(!hasNet || !live.schoolCode){ renderMeal(); return Promise.resolve(); }
+    var key = mealKeyOf(live);
+    if(!force && liveData.meal && liveData.mealKey === key){ renderMeal(); return Promise.resolve(); }
+    return window.boardNet.meal({atpt:live.atptCode, school:live.schoolCode, ymd:TODAY_STR.replace(/-/g, ""), neisKey:live.neisKey}).then(function(r){
+      if(mealKeyOf(live) !== key) return;
+      clearTimeout(mealRetryTimer);
+      if(r.ok){ liveData.meal = r.data; liveData.mealKey = key; liveData.mealErr = ""; saveLiveCache(); }
+      else {
+        liveData.mealErr = r.error;
+        mealRetryTimer = setTimeout(function(){ refreshMeal(true).then(function(){ maybeMakeAiLine(false); }); }, 10*60000);
+      }
+      renderMeal();
+    });
+  }
+
+  var AI_SYSTEM = [
+    "너는 초등학교 교실 전자칠판에 띄울 '오늘의 한마디'를 쓰는 담임 선생님의 도우미야.",
+    "규칙:",
+    "- 학생들에게 직접 말하듯 다정한 존댓말(~해요)로 쓴다.",
+    "- 1~2문장, 공백 포함 70자 이내로 짧게 쓴다.",
+    "- 날씨와 미세먼지에 맞는 생활 팁(옷차림, 우산, 마스크, 물 마시기 등)과 오늘 급식 메뉴 하나에 대한 기대를 자연스럽게 담는다.",
+    "- 급식 정보가 없으면 날씨만, 날씨 정보가 없으면 급식만 다룬다.",
+    "- 주어진 정보에 없는 사실(행사, 시험, 특정 학생 등)은 지어내지 않는다.",
+    "- 이모지는 최대 1개만 쓴다. 따옴표, 마크다운, 머리말 없이 한마디 본문만 출력한다."
+  ].join("\n");
+
+  function buildAiPrompt(){
+    var now = new Date();
+    var lines = ["날짜: " + fmtKoreanDate(now) + " " + DAY_LABELS_KR[now.getDay()]];
+    var w = liveData.weatherKey === weatherKeyOf(live) ? liveData.weather : null;
+    if(w){
+      var info = wmoInfo(w.dayCode != null ? w.dayCode : w.code, 1);
+      lines.push("지역: " + (live.regionName || ""));
+      lines.push("오늘 날씨: " + info.label + ", 지금 " + fmtTemp(w.temp) + "(체감 " + fmtTemp(w.feels) + "), 최고 " + fmtTemp(w.max) + " / 최저 " + fmtTemp(w.min) +
+        (w.rainProb != null ? ", 강수확률 " + Math.round(w.rainProb) + "%" : ""));
+      var pm = pmGrade(w.pm10, w.pm25);
+      if(pm) lines.push("미세먼지: " + pm.label);
+    } else {
+      lines.push("날씨 정보: 없음");
+    }
+    var rows = todaysMealRows();
+    if(rows && rows.length){
+      rows.forEach(function(r){
+        lines.push("오늘 급식(" + r.type + "): " + parseDishes(r.dishes).map(function(d){ return d.name; }).join(", "));
+      });
+    } else {
+      lines.push("오늘 급식: 없음");
+    }
+    return lines.join("\n");
+  }
+  function cleanAiText(t){
+    t = String(t || "").replace(/\*\*|__|`|^#+\s*/gm, "").replace(/\s*\n+\s*/g, " ").trim();
+    t = t.replace(/^["'“”‘’「」]+|["'“”‘’「」]+$/g, "").trim();
+    return t.length > 120 ? t.slice(0, 118) + "…" : t;
+  }
+
+  // Automatic: at most once a day (cached), and at most 3 failed tries
+  // per day so a wrong key or empty credit never keeps spending calls.
+  // force=true is the settings button ("지금 한마디 새로 만들기").
+  function maybeMakeAiLine(force, modelOverride){
+    var model = modelOverride || live.aiModel;
+    if(!hasNet || !model) return Promise.resolve({ok:false, error:"사용할 모델을 먼저 골라주세요"});
+    if(!force){
+      if(!live.aiEnabled) return Promise.resolve();
+      if(liveData.aiLine && liveData.aiLine.date === TODAY_STR) return Promise.resolve();
+      if(aiAutoTries >= 3) return Promise.resolve();
+    }
+    if(aiBusy) return Promise.resolve({ok:false, error:"이미 만드는 중이에요"});
+    var haveWx = liveData.weatherKey === weatherKeyOf(live) && liveData.weather;
+    var haveMeal = !!todaysMealRows();
+    if(!haveWx && !haveMeal) return Promise.resolve({ok:false, error:"날씨나 급식 정보를 먼저 받아와야 해요. 학교·지역을 저장했는지 확인해주세요"});
+    aiBusy = true;
+    if(!force) aiAutoTries++;
+    return window.boardNet.aiGenerate({model:model, system:AI_SYSTEM, prompt:buildAiPrompt()}).then(function(r){
+      aiBusy = false;
+      if(r.ok){
+        liveData.aiLine = {date:TODAY_STR, text:cleanAiText(r.data.text), model:model, at:Date.now()};
+        liveData.aiErr = "";
+        saveLiveCache();
+      } else {
+        liveData.aiErr = r.error;
+        console.warn("[전북AI 한마디 실패]", r.error);
+      }
+      renderWeather();
+      renderAiPreview();
+      return r;
+    }, function(e){ aiBusy = false; throw e; });
+  }
+
+  function refreshAllLive(){
+    return Promise.all([refreshWeather(), refreshMeal(false)]).then(function(){ return maybeMakeAiLine(false); });
+  }
+
+  var liveTimersStarted = false;
+  function startLiveTimers(){
+    if(liveTimersStarted || !hasNet) return;
+    liveTimersStarted = true;
+    setInterval(function(){ refreshWeather().then(function(){ maybeMakeAiLine(false); }); }, 30*60000);
+    setInterval(function(){ refreshMeal(true); }, 2*3600000);
+  }
+
+  function onLiveSnapshot(data){
+    var prev = live;
+    live = Object.assign({}, DEFAULT_LIVE, data || {});
+    renderLive();
+    if(!liveLoaded || weatherKeyOf(prev) !== weatherKeyOf(live) || mealKeyOf(prev) !== mealKeyOf(live) ||
+       prev.aiEnabled !== live.aiEnabled || prev.aiModel !== live.aiModel){
+      liveLoaded = true;
+      refreshAllLive();
+    }
+    startLiveTimers();
+  }
+
+  // ---- settings tab ----
+  function openLiveTab(){
+    openDrawer();
+    var btn = document.querySelector('.tab-btn[data-tab="live"]');
+    if(btn) btn.click();
+  }
+  document.addEventListener("click", function(e){
+    if(e.target.closest && e.target.closest("[data-open-live]")){ e.preventDefault(); openLiveTab(); }
+  });
+
+  function renderPicked(){
+    var box = document.getElementById("schoolPicked");
+    if(liveDraft.schoolCode){
+      box.className = "picked-box";
+      box.innerHTML = "✓ " + esc(liveDraft.schoolName) + '<br><span style="font-weight:500">' + esc(liveDraft.schoolAddr || "") + '</span>';
+    } else {
+      box.className = "picked-box is-empty";
+      box.textContent = "아직 학교를 고르지 않았어요.";
+    }
+  }
+  function renderRegionSelect(){
+    var sel = document.getElementById("wxRegionSelect");
+    var html = '<option value="">지역을 골라주세요</option>';
+    JB_REGIONS.forEach(function(r){ html += '<option value="' + r.key + '">전북 ' + esc(r.name) + '</option>'; });
+    if(liveDraft.regionKey === "custom") html += '<option value="custom">' + esc(liveDraft.regionName) + ' (학교 주소 기준)</option>';
+    sel.innerHTML = html;
+    sel.value = liveDraft.regionKey || "";
+  }
+  function renderModelSelect(){
+    var sel = document.getElementById("aiModelSelect");
+    var ids = aiModelList.map(function(m){ return m.id; });
+    if(liveDraft.aiModel && ids.indexOf(liveDraft.aiModel) === -1) ids.unshift(liveDraft.aiModel);
+    var html = ids.length ? "" : '<option value="">키 등록 후 「목록 불러오기」를 눌러주세요</option>';
+    ids.forEach(function(id){ html += '<option value="' + esc(id) + '">' + esc(id) + '</option>'; });
+    sel.innerHTML = html;
+    sel.value = liveDraft.aiModel || (ids[0] || "");
+  }
+  function renderAiPreview(){
+    var el = document.getElementById("aiPreview");
+    if(!el) return;
+    if(aiBusy){ el.className = "ai-preview"; el.textContent = "전북AI가 한마디를 만드는 중…"; return; }
+    if(liveData.aiErr){ el.className = "ai-preview is-error"; el.textContent = "만들지 못했어요: " + liveData.aiErr; return; }
+    el.className = "ai-preview";
+    var line = liveData.aiLine;
+    el.textContent = line && line.text ? line.text + "  (" + (line.model || "") + (line.at ? ", " + fmtHM(line.at) : "") + ")" : "아직 만든 한마디가 없어요.";
+  }
+  function renderKeyStatus(st){
+    var el = document.getElementById("aiKeyStatus");
+    var del = document.getElementById("aiKeyDeleteBtn");
+    if(st && st.hasKey){
+      el.className = "key-status is-ok";
+      el.textContent = "✓ 키 등록됨 (…" + st.hint + ")" + (st.encrypted ? "" : " · 암호화 저장 불가 환경");
+      del.hidden = false;
+    } else {
+      el.className = "key-status is-none";
+      el.textContent = "등록된 키 없음";
+      del.hidden = true;
+    }
+  }
+  function refreshKeyStatus(){
+    if(!hasNet) return Promise.resolve(null);
+    return window.boardNet.aiStatus().then(function(r){ var st = r.ok ? r.data : null; renderKeyStatus(st); return st; });
+  }
+
+  function renderLiveTab(){
+    var panel = document.querySelector('.tab-panel[data-panel="live"]');
+    if(!hasNet){
+      panel.innerHTML = '<div class="hint-text">날씨 · 급식 · 전북AI 기능은 설치형 프로그램(ClassBoard.exe)에서만 동작해요.</div>';
+      return;
+    }
+    liveDraft = Object.assign({}, live);
+    document.getElementById("schoolResults").innerHTML = "";
+    renderPicked();
+    renderRegionSelect();
+    document.getElementById("showWeatherChk").checked = !!liveDraft.showWeather;
+    document.getElementById("showMealChk").checked = !!liveDraft.showMeal;
+    document.getElementById("showAllergyChk").checked = !!liveDraft.showAllergy;
+    document.getElementById("aiEnabledChk").checked = !!liveDraft.aiEnabled;
+    document.getElementById("neisKeyInput").value = liveDraft.neisKey || "";
+    document.getElementById("aiKeyInput").value = "";
+    renderModelSelect();
+    renderAiPreview();
+    refreshKeyStatus();
+  }
+
+  function readLiveForm(){
+    liveDraft.showWeather = document.getElementById("showWeatherChk").checked;
+    liveDraft.showMeal = document.getElementById("showMealChk").checked;
+    liveDraft.showAllergy = document.getElementById("showAllergyChk").checked;
+    liveDraft.aiEnabled = document.getElementById("aiEnabledChk").checked;
+    liveDraft.neisKey = document.getElementById("neisKeyInput").value.trim();
+    liveDraft.aiModel = document.getElementById("aiModelSelect").value || "";
+  }
+  function saveLive(quiet){
+    readLiveForm();
+    var prev = live;
+    live = Object.assign({}, liveDraft);
+    renderLive();
+    if(db) liveSyncer.save();
+    else if(!quiet) showToast("저장되지 않았어요 — 이 화면은 자동 저장을 사용할 수 없어요.", true);
+    var changed = weatherKeyOf(prev) !== weatherKeyOf(live) || mealKeyOf(prev) !== mealKeyOf(live);
+    if(changed) aiAutoTries = 0;
+    return Promise.all([
+      changed || !liveData.weather ? refreshWeather() : Promise.resolve(),
+      refreshMeal(mealKeyOf(prev) !== mealKeyOf(live))
+    ]).then(function(){ return maybeMakeAiLine(false); });
+  }
+
+  // Pick the weather location from the school's road address:
+  // 전북 시·군 → built-in table; anywhere else → Open-Meteo place search.
+  function regionFromAddress(addr){
+    var jb = JB_REGIONS.find(function(r){ return addr.indexOf(r.name) !== -1; });
+    if(jb) return Promise.resolve({regionKey:jb.key, regionName:jb.name, lat:jb.lat, lon:jb.lon});
+    var tokens = addr.split(/\s+/);
+    var place = (tokens[1] && /[시군]$/.test(tokens[1])) ? tokens[1] : (tokens[0] || "").replace(/(특별자치시|특별자치도|특별시|광역시|도)$/, "");
+    if(!place) return Promise.resolve(null);
+    var query = place.replace(/[시군]$/, "") || place;
+    return window.boardNet.geocode({name:query}).then(function(r){
+      if(!r.ok || !r.data.length) return null;
+      var g = r.data[0];
+      return {regionKey:"custom", regionName:place, lat:g.lat, lon:g.lon};
+    });
+  }
+
+  function searchSchools(){
+    var name = document.getElementById("schoolSearchInput").value.trim();
+    var list = document.getElementById("schoolResults");
+    if(!name){ document.getElementById("schoolSearchInput").focus(); return; }
+    list.innerHTML = '<span class="hint-text">찾는 중…</span>';
+    window.boardNet.schoolSearch({
+      name:name,
+      atpt:document.getElementById("schoolJbOnly").checked ? "P10" : "",
+      neisKey:document.getElementById("neisKeyInput").value.trim()
+    }).then(function(r){
+      if(!r.ok){ list.innerHTML = '<span class="hint-text" style="color:var(--warn)">' + esc(r.error) + '</span>'; return; }
+      if(!r.data.length){ list.innerHTML = '<span class="hint-text">검색 결과가 없어요. 학교 이름을 다시 확인해주세요.</span>'; return; }
+      var html = "";
+      r.data.forEach(function(s, i){
+        html += '<button type="button" class="school-result" data-idx="' + i + '"><b>' + esc(s.name) + '</b><span>' + esc(s.atptName) + ' · ' + esc(s.addr) + '</span></button>';
+      });
+      if(r.data.length >= 5 && !document.getElementById("neisKeyInput").value.trim()){
+        html += '<span class="hint-text">결과는 5개까지만 보여요. 찾는 학교가 없으면 이름을 더 정확히 적어주세요.</span>';
+      }
+      list.innerHTML = html;
+      list.querySelectorAll(".school-result").forEach(function(btn){
+        btn.addEventListener("click", function(){
+          var s = r.data[parseInt(btn.getAttribute("data-idx"), 10)];
+          liveDraft.schoolName = s.name; liveDraft.schoolCode = s.code; liveDraft.atptCode = s.atpt; liveDraft.schoolAddr = s.addr;
+          list.innerHTML = "";
+          renderPicked();
+          regionFromAddress(s.addr || "").then(function(reg){
+            if(reg) Object.assign(liveDraft, reg);
+            renderRegionSelect();
+            showToast(s.name + " 선택됨 — 「저장하기」를 눌러 적용하세요");
+          });
+        });
+      });
+    });
+  }
+
+  function loadModels(){
+    var btn = document.getElementById("aiModelsBtn");
+    btn.disabled = true;
+    return window.boardNet.aiModels().then(function(r){
+      btn.disabled = false;
+      if(!r.ok){ showToast("모델 목록을 불러오지 못했어요: " + r.error, true); return; }
+      aiModelList = r.data;
+      if(!liveDraft.aiModel || !aiModelList.some(function(m){ return m.id === liveDraft.aiModel; })){
+        var ids = aiModelList.map(function(m){ return m.id; });
+        var prefer = ["gemini-3.5-flash-lite", "gpt-6-luna", "gemini-3.7-flash", "claude-haiku-5-5"];
+        liveDraft.aiModel = prefer.find(function(id){ return ids.indexOf(id) !== -1; }) || ids[0] || "";
+      }
+      renderModelSelect();
+      showToast("모델 " + aiModelList.length + "개를 불러왔어요");
+    });
+  }
+
+  if(hasNet){
+    document.getElementById("schoolSearchBtn").addEventListener("click", searchSchools);
+    document.getElementById("schoolSearchInput").addEventListener("keydown", function(e){
+      if(e.key === "Enter"){ e.preventDefault(); searchSchools(); }
+    });
+    document.getElementById("wxRegionSelect").addEventListener("change", function(e){
+      var reg = findJbRegion(e.target.value);
+      if(reg){ liveDraft.regionKey = reg.key; liveDraft.regionName = reg.name; liveDraft.lat = reg.lat; liveDraft.lon = reg.lon; }
+      else if(!e.target.value){ liveDraft.regionKey = ""; liveDraft.regionName = ""; liveDraft.lat = null; liveDraft.lon = null; }
+    });
+    document.getElementById("aiModelSelect").addEventListener("change", function(e){ liveDraft.aiModel = e.target.value; });
+    document.getElementById("aiKeySaveBtn").addEventListener("click", function(){
+      var inp = document.getElementById("aiKeyInput");
+      var key = inp.value.trim();
+      if(!key){ inp.focus(); return; }
+      window.boardNet.aiSetKey({key:key}).then(function(r){
+        inp.value = "";
+        if(!r.ok){ showToast(r.error, true); return; }
+        renderKeyStatus(r.data);
+        showToast("전북AI 키를 등록했어요");
+        liveData.aiErr = ""; aiAutoTries = 0;
+        loadModels().then(function(){
+          if(aiModelList.length && !document.getElementById("aiEnabledChk").checked){
+            document.getElementById("aiEnabledChk").checked = true;
+          }
+        });
+      });
+    });
+    document.getElementById("aiKeyDeleteBtn").addEventListener("click", function(){
+      if(!confirm("등록된 전북AI API 키를 이 컴퓨터에서 지울까요?\n(전북AI 사이트의 키 자체는 그대로 남아 있어요)")) return;
+      window.boardNet.aiSetKey({key:""}).then(function(r){
+        renderKeyStatus(r.ok ? r.data : null);
+        showToast("키를 지웠어요");
+      });
+    });
+    document.getElementById("aiModelsBtn").addEventListener("click", loadModels);
+    document.getElementById("aiTryBtn").addEventListener("click", function(){
+      var btn = this;
+      btn.disabled = true;
+      readLiveForm();
+      var model = liveDraft.aiModel;
+      liveData.aiErr = "";
+      saveLive(true).then(function(){
+        var p = maybeMakeAiLine(true, model);
+        renderAiPreview();
+        return p;
+      }).then(function(r){
+        btn.disabled = false;
+        if(r && !r.ok){ liveData.aiErr = r.error; renderAiPreview(); }
+      }, function(){ btn.disabled = false; });
+    });
+    document.getElementById("saveLiveBtn").addEventListener("click", function(){ saveLive(false); });
+  }
+
+
+  // ---------------- program updates (GitHub Releases) ----------------
+  var updState = null, updToastShown = false;
+  function renderUpdate(st){
+    if(st) updState = st;
+    st = updState;
+    var sec = document.getElementById("updateSection");
+    if(!st){ sec.hidden = true; return; }
+    sec.hidden = false;
+    var txt = document.getElementById("updateText");
+    var notes = document.getElementById("updateNotes");
+    var applyBtn = document.getElementById("updateApplyBtn");
+    var checkBtn = document.getElementById("updateCheckBtn");
+    var cur = "지금 버전 v" + st.running + (st.fromUpdate ? " (자동 업데이트됨)" : "");
+    var line = "", cls = "update-box__text";
+    switch(st.status){
+      case "off": line = "자동 업데이트가 설정되지 않은 버전이에요."; break;
+      case "checking": line = "새 버전을 확인하는 중…"; break;
+      case "downloading": line = "새 버전 v" + st.latest + "을(를) 받는 중…"; break;
+      case "ready": line = "새 버전 v" + st.ready.version + " 준비 완료! 다음에 켤 때 자동으로 바뀌어요."; cls += " is-ready"; break;
+      case "latest": line = "최신 버전이에요."; break;
+      case "error": line = "업데이트 확인 실패: " + st.error; cls += " is-error"; break;
+      default: line = "";
+    }
+    txt.className = cls;
+    txt.innerHTML = esc(cur) + (line ? "<br>" + esc(line) : "");
+    var showNotes = st.status === "ready" && st.ready && st.ready.notes;
+    notes.hidden = !showNotes;
+    if(showNotes) notes.textContent = st.ready.notes;
+    applyBtn.hidden = st.status !== "ready";
+    checkBtn.hidden = st.status === "off";
+    checkBtn.disabled = st.status === "checking" || st.status === "downloading";
+    var ds = document.getElementById("drawerStatus");
+    if(ds && ds.textContent.indexOf("(v") === -1) ds.textContent = ds.textContent.replace(/\s*\(build[^)]*\)/, "") + " (v" + st.running + ")";
+    if(st.status === "ready" && !updToastShown){
+      updToastShown = true;
+      showToast("새 버전 v" + st.ready.version + "을(를) 받아 두었어요 — 다음에 켤 때 바뀌어요");
+    }
+  }
+  if(window.boardNet && window.boardNet.updateState){
+    window.boardNet.onUpdateState(renderUpdate);
+    window.boardNet.updateState().then(function(r){ if(r.ok) renderUpdate(r.data); });
+    document.getElementById("updateCheckBtn").addEventListener("click", function(){
+      window.boardNet.updateCheck().then(function(r){ if(r.ok) renderUpdate(r.data); });
+    });
+    document.getElementById("updateApplyBtn").addEventListener("click", function(){
+      if(!confirm("프로그램을 다시 시작해서 새 버전을 적용할까요?\n(몇 초 동안 화면이 꺼졌다 켜져요)")) return;
+      window.boardNet.updateApply().then(function(r){ if(!r.ok) showToast(r.error, true); });
+    });
+  }
+
+  // ---------------- initial render ----------------
+  renderBoard();
+  tickClock();
+  setInterval(tickClock, 15000);
+  setInterval(function(){
+    var newToday = toDateStr(new Date());
+    if(newToday !== TODAY_STR){ location.reload(); }
+  }, 60000);
+
+  // ---------------- db wiring ----------------
+  // Everything below only cares that `db` implements the small
+  // collection()/doc()/onSnapshot() surface — it doesn't know or care
+  // whether that's Claude's cloud-synced store (the artifact build) or
+  // window.__localDb, a same-shaped store backed by this computer's own
+  // IndexedDB (the standalone desktop-app build, see local-db.js). That's
+  // what lets one classboard.html file run as either.
+  function wireDb(handle){
+      db = handle;
+      hideStatusBanner();
+
+      db.doc("config/class").onSnapshot(function(snap){
+        if(!snap.exists){ db.doc("config/class").set({className: state.className, fontKey: state.fontKey, fontSizeKey: state.fontSizeKey}).catch(function(){}); return; }
+        if(classSyncer.isBusy()) return; // a local write is in flight — don't clobber it
+        var data = snap.data();
+        if(data && typeof data.className === "string"){ state.className = data.className; }
+        if(data && typeof data.fontKey === "string" && FONT_PRESETS[data.fontKey]){ state.fontKey = data.fontKey; }
+        if(data && typeof data.fontSizeKey === "string" && FONT_SIZE_PRESETS[data.fontSizeKey]){ state.fontSizeKey = data.fontSizeKey; }
+        renderBoard();
+        if(!drawer.hidden) renderClassTab();
+      }, function(e){ console.warn(e); });
+
+      db.doc("config/timetable").onSnapshot(function(snap){
+        if(!snap.exists){ db.doc("config/timetable").set(state.timetable).catch(function(){}); return; }
+        if(timetableSyncer.isBusy()) return;
+        var data = snap.data();
+        // snapshot data() is frozen — never alias it directly into `state`.
+        // A deep JSON clone gives us an ordinary, mutable object so later
+        // edits (and any future in-place mutation) can't throw trying to
+        // write to a frozen object.
+        if(data){ state.timetable = JSON.parse(JSON.stringify(data)); }
+        renderBoard();
+        if(!drawer.hidden) renderClassTab();
+      }, function(e){ console.warn(e); });
+
+      db.doc("config/roster").onSnapshot(function(snap){
+        if(!snap.exists){ db.doc("config/roster").set({students: state.students}).catch(function(){}); return; }
+        if(rosterSyncer.isBusy()) return;
+        var data = snap.data();
+        // Same reason as above: .slice() copies the frozen array's items
+        // into a fresh, ordinary array so state.students.concat(...) later
+        // (addStudent) never touches the frozen original.
+        if(data && Array.isArray(data.students)){ state.students = data.students.slice(); }
+        renderBoard();
+        if(!drawer.hidden){ renderRosterTab(); renderChecklistsSettingsList(); }
+      }, function(e){ console.warn(e); });
+
+      db.doc("config/rules").onSnapshot(function(snap){
+        if(!snap.exists){ db.doc("config/rules").set({rules: state.rules}).catch(function(){}); return; }
+        if(rulesSyncer.isBusy()) return;
+        var data = snap.data();
+        if(data && Array.isArray(data.rules)){ state.rules = data.rules.slice(); }
+        renderBoard();
+        if(!drawer.hidden) renderRulesTab();
+      }, function(e){ console.warn(e); });
+
+      db.doc("config/timetableOverrides").onSnapshot(function(snap){
+        if(!snap.exists){ db.doc("config/timetableOverrides").set({overrides: state.timetableOverrides}).catch(function(){}); return; }
+        if(timetableOverridesSyncer.isBusy()) return;
+        var data = snap.data();
+        // Frozen snapshot data — deep-clone before it can be mutated
+        // locally (pruneOldTimetableOverrides deletes keys in place).
+        if(data && data.overrides){ state.timetableOverrides = JSON.parse(JSON.stringify(data.overrides)); }
+        // Don't clobber an in-progress edit session's visible inputs —
+        // same guard renderTimetable() already applies for its own sake,
+        // but skip the whole renderBoard() here too so nothing else on
+        // the board flickers pointlessly while the teacher is mid-edit.
+        if(ttEditMode) return;
+        renderBoard();
+      }, function(e){ console.warn(e); });
+
+      var eventsCol = db.collection("events");
+      eventsCol.get().then(function(snap){
+        if(snap.empty){
+          seedDefaultEvents().forEach(function(ev){ eventsCol.add(ev).catch(function(){}); });
+        }
+        eventsCol.onSnapshot(function(qsnap){
+          state.events = qsnap.docs
+            .map(function(d){ return Object.assign({id:d.id}, d.data()); })
+            .filter(function(e){ return !pendingDeletedEvents[e.id]; });
+          renderNotices();
+          renderCalendar();
+          if(!drawer.hidden) renderEventsTab();
+        }, function(e){ console.warn(e); });
+      }).catch(function(e){ console.warn(e); });
+
+      var checklistsCol = db.collection("checklists");
+      checklistsCol.get().then(function(snap){
+        if(snap.empty){
+          seedDefaultChecklists(state.students).forEach(function(cl){ checklistsCol.add(cl).catch(function(){}); });
+        }
+        checklistsCol.onSnapshot(function(qsnap){
+          state.checklists = qsnap.docs
+            .map(function(d){ return Object.assign({id:d.id}, d.data()); })
+            .filter(function(c){ return !pendingDeletedChecklists[c.id]; })
+            .map(function(c){
+              // A checkbox toggle is in flight for this checklist — keep our
+              // local (already-correct) copy instead of the server echo,
+              // which may still reflect the state from before this toggle.
+              if(pendingChecklistWrites[c.id]){
+                var local = state.checklists.find(function(x){ return x.id === c.id; });
+                if(local) return local;
+              }
+              return c;
+            });
+          renderChecklists();
+          if(!drawer.hidden) renderChecklistsSettingsList();
+        }, function(e){ console.warn(e); });
+      }).catch(function(e){ console.warn(e); });
+
+      db.collection("photos").onSnapshot(function(qsnap){
+        state.photos = qsnap.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); });
+        if(photoIndex >= state.photos.length) photoIndex = 0;
+        renderPhotoFrame();
+        if(!drawer.hidden) renderPhotoThumbGrid();
+        schedulePhotoRotation();
+      }, function(e){ console.warn(e); });
+
+      // Weather/meal settings: load the last cached results first, so a
+      // board that boots offline still shows today's meal right away.
+      db.doc("config/liveCache").get().then(function(snap){
+        if(snap.exists) applyLiveCache(snap.data());
+      }).catch(function(e){ console.warn(e); }).then(function(){
+        db.doc("config/live").onSnapshot(function(snap){
+          if(!snap.exists){ db.doc("config/live").set(live).catch(function(){}); onLiveSnapshot(live); return; }
+          if(liveSyncer.isBusy()) return;
+          onLiveSnapshot(JSON.parse(JSON.stringify(snap.data() || {})));
+        }, function(e){ console.warn(e); });
+      });
+
+      db.doc("config/photos").onSnapshot(function(snap){
+        if(!snap.exists){ db.doc("config/photos").set({intervalMinutes: state.photoIntervalMinutes}).catch(function(){}); return; }
+        var data = snap.data();
+        if(data && typeof data.intervalMinutes === "number"){ state.photoIntervalMinutes = data.intervalMinutes; }
+        if(!drawer.hidden) document.getElementById("photoIntervalSelect").value = String(state.photoIntervalMinutes);
+        schedulePhotoRotation();
+      }, function(e){ console.warn(e); });
+  }
+
+  function initDb(){
+    // Standalone desktop-app build: local-db.js (loaded before this
+    // script, only in that build) has already defined window.__localDb —
+    // a store that saves to a file on THIS computer via IndexedDB, no
+    // Claude account, no internet, and no cross-device sync at all. Prefer
+    // it outright whenever it's present.
+    if(window.__localDb){
+      setDrawerStatus(true, "이 컴퓨터에 저장됨");
+      wireDb(window.__localDb);
+      return;
+    }
+    if(!window.claude || !window.claude.use){
+      showStatusBanner("이 화면에서는 자동 저장을 사용할 수 없어요 — 변경사항이 저장되지 않아요.");
+      setDrawerStatus(false, "자동 저장 연결 안 됨 (window.claude 없음)");
+      return;
+    }
+    window.claude.use("db").then(function(handle){
+      if(!handle){
+        showStatusBanner("자동 저장을 켤 수 없어요 — 변경사항이 저장되지 않아요. Claude 대화창의 카드에서 이 학급 보드를 다시 열어보세요.");
+        setDrawerStatus(false, "자동 저장 연결 안 됨 (db 사용 불가)");
+        return;
+      }
+      setDrawerStatus(true, "자동 저장 연결됨");
+      wireDb(handle);
+    }).catch(function(e){
+      console.warn("db unavailable", e);
+      showStatusBanner("자동 저장을 켤 수 없어요 — 변경사항이 저장되지 않아요. Claude 대화창의 카드에서 이 학급 보드를 다시 열어보세요.");
+      setDrawerStatus(false, "자동 저장 연결 오류");
+    });
+  }
+  initDb();
+})();
+</script>

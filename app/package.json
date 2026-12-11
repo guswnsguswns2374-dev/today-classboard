@@ -1,0 +1,10 @@
+{
+  "name": "classboard-app",
+  "version": "1.1.0",
+  "description": "오늘의 우리반 - 학급 보드 (독립 실행형 데스크톱 앱)",
+  "main": "main.js",
+  "private": true,
+  "classboard": {
+    "updateRepo": "guswnsguswns2374-dev/today-classboard"
+  }
+}
