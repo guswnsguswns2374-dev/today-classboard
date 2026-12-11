@@ -8,7 +8,7 @@ build of ./app, and out-folder (default ./dist) receives:
 
     app.asar          - what installed copies download to update themselves
     app.asar.sha256   - its checksum (the updater refuses a mismatch)
-    오늘우리반_v<version>.zip - the full program, for a first install
+    ClassBoard_v<version>.zip - the full program, for a first install
 """
 import hashlib, json, os, shutil, subprocess, sys, zipfile
 
@@ -28,7 +28,7 @@ shutil.copyfile(asar, os.path.join(runtime, "resources", "app.asar"))
 shutil.copyfile(os.path.join(ROOT, "사용설명서.txt"), os.path.join(runtime, "README.txt"))
 
 top = "오늘우리반"
-zpath = os.path.join(out, "오늘우리반_v%s.zip" % version)
+zpath = os.path.join(out, "ClassBoard_v%s.zip" % version)
 with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
     for dirpath, dirnames, filenames in os.walk(runtime):
         dirnames.sort()

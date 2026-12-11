@@ -4,7 +4,7 @@
 시간표, 오늘의 급식(나이스), 날씨·미세먼지(Open-Meteo), 학교 행사 달력,
 안내사항, 제출현황 체크리스트, 우리반 사진을 한 화면에 보여줘요.
 
-- **설치**: [Releases](https://github.com/guswnsguswns2374-dev/today-classboard/releases/latest)에서 `오늘우리반_v*.zip`을 받아
+- **설치**: [Releases](https://github.com/guswnsguswns2374-dev/today-classboard/releases/latest)에서 `ClassBoard_v*.zip`을 받아
   압축을 풀고 `ClassBoard.exe`를 실행하세요. 자세한 사용법은 [사용설명서.txt](사용설명서.txt).
 - **자동 업데이트**: v1.1.0부터 프로그램이 이 저장소의 최신 릴리스를 확인해서
   스스로 업데이트해요.

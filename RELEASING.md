@@ -7,13 +7,13 @@
    python tools/build_release.py <runtime> dist
    ```
 
-   `dist/`에 `app.asar`, `app.asar.sha256`, `오늘우리반_v<버전>.zip`이 생겨요.
+   `dist/`에 `app.asar`, `app.asar.sha256`, `ClassBoard_v<버전>.zip`이 생겨요.
 3. 커밋하고 올린 다음 릴리스를 만들어요. 태그는 `v` + 버전이어야 해요.
 
    ```
    git commit -am "v1.1.1"
    git push
-   gh release create v1.1.1 dist/app.asar dist/app.asar.sha256 dist/오늘우리반_v1.1.1.zip --title "v1.1.1" --notes "바뀐 점을 여기에"
+   gh release create v1.1.1 dist/app.asar dist/app.asar.sha256 dist/ClassBoard_v1.1.1.zip --title "v1.1.1" --notes "바뀐 점을 여기에"
    ```
 
 릴리스가 올라가면 각 교실의 보드가 6시간 안에 확인해서 받아 두고,
